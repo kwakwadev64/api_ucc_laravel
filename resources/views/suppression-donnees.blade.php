@@ -283,7 +283,7 @@
 
     <p>
         <strong>E-mail :</strong>
-        <a href="mailto:contact@fsiucc.com">contact@fsiucc.com</a>
+        <a href="mailto:fsihub@fsiucc.com">fsihub@fsiucc.com</a>
     </p>
 
     <p>
