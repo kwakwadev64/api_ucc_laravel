@@ -8,6 +8,9 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\Gate;
 
+use App\Models\Actualite;
+use App\Observers\ActualiteObserver;
+
 use App\Models\Course;
 use App\Policies\CoursePolicy;
 
@@ -21,12 +24,13 @@ class AppServiceProvider extends ServiceProvider
         //
     }
 
-
     /**
      * Bootstrap any application services.
      */
     public function boot(): void
     {
+        // Observer des actualités
+        Actualite::observe(ActualiteObserver::class);
 
         if ($this->app->environment('production') || config('app.env') === 'production') {
             URL::forceScheme('https');
@@ -38,16 +42,15 @@ class AppServiceProvider extends ServiceProvider
         |--------------------------------------------------------------------------
         */
 
-       ResetPassword::createUrlUsing(function (object $notifiable, string $token) {
+        ResetPassword::createUrlUsing(function (object $notifiable, string $token) {
 
-    return 'fsihub:///password-reset?'
-        . http_build_query([
-            'token' => $token,
-            'email' => $notifiable->getEmailForPasswordReset(),
-        ]);
+            return 'fsihub:///password-reset?'
+                . http_build_query([
+                    'token' => $token,
+                    'email' => $notifiable->getEmailForPasswordReset(),
+                ]);
 
-});
-
+        });
 
         /*
         |--------------------------------------------------------------------------
@@ -66,14 +69,11 @@ class AppServiceProvider extends ServiceProvider
                 ]
             );
 
-
             return config('app.frontend_url')
                 . '/verify-email?url='
                 . urlencode($verificationUrl);
 
         });
-
-
 
         /*
         |--------------------------------------------------------------------------
@@ -85,6 +85,5 @@ class AppServiceProvider extends ServiceProvider
             Course::class,
             CoursePolicy::class
         );
-
     }
 }
