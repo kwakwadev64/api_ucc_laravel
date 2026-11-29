@@ -24,9 +24,14 @@ use App\Http\Controllers\Auth\IdentifiantController;
 use App\Http\Controllers\Api\PromotionRequestController;
 use App\Http\Controllers\Api\GoogleAuthController;
 use App\Http\Controllers\Api\FacebookAuthController;
+use App\Http\Controllers\Api\AppVersionController;
 
 require __DIR__.'/auth.php';
 
+
+
+Route::get('/app-version', [AppVersionController::class, 'show'])
+    ->middleware('throttle:30,1');
 //Options inscription
 
 Route::get(
