@@ -7,7 +7,7 @@ use App\Http\Controllers\Auth\FacebookAuthController;
 
 
 
-Route::redirect('/', '/admin');
+Route::redirect('/', 'https://fsiucc.com/');
 
 require __DIR__.'/auth.php';
 

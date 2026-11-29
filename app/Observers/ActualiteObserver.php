@@ -106,12 +106,11 @@ class ActualiteObserver
             // w_800 : largeur de 800 pixels.
 
             $thumbnailUrl = preg_replace(
-                '#/video/upload/#',
-                '/video/upload/so_0,f_jpg,q_auto,w_800/',
-                $videoUrl,
-                1
-            );
-
+    '#/video/upload/#',
+    '/video/upload/so_50,f_jpg,q_auto,w_800/',
+    $videoUrl,
+    1
+);
             // Remplacer l'extension vidéo par JPG.
             $thumbnailUrl = preg_replace(
                 '/\.[^\.\/?]+$/',

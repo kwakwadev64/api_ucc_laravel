@@ -63,10 +63,17 @@ class User extends Authenticatable implements FilamentUser, HasName
     /**
      * Autoriser l'accès au panel Filament
      */
-    public function canAccessPanel(Panel $panel): bool
-    {
-        return true;
-    }
+
+/**
+ * Autoriser uniquement les super administrateurs actifs
+ * à accéder au panneau Filament.
+ */
+public function canAccessPanel(Panel $panel): bool
+{
+    return $this->is_active === true
+        && $this->role === 'super_admin';
+}
+
 
 
     /**
