@@ -114,9 +114,18 @@ class RecoursResource extends Resource
             ])
 
             ->actions([
-                Tables\Actions\ViewAction::make()
-                    ->label('Voir'),
-            ])
+    Tables\Actions\ViewAction::make()
+        ->label('Voir'),
+
+    Tables\Actions\DeleteAction::make()
+        ->label('Supprimer')
+        ->icon('heroicon-o-trash')
+        ->color('danger')
+        ->requiresConfirmation()
+        ->modalHeading('Supprimer ce recours')
+        ->modalDescription('Êtes-vous sûr de vouloir supprimer définitivement ce recours ? Cette action est irréversible.')
+        ->modalSubmitActionLabel('Oui, supprimer'),
+])
 
             ->bulkActions([])
 
