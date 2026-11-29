@@ -91,6 +91,19 @@
             cursor: not-allowed;
         }
 
+        .app-link {
+            display: none;
+            margin-top: 16px;
+            padding: 14px;
+            border-radius: 8px;
+            background: #1d4ed8;
+            color: white;
+            font-size: 15px;
+            font-weight: bold;
+            text-align: center;
+            text-decoration: none;
+        }
+
         #message {
             display: none;
             margin-top: 18px;
@@ -160,6 +173,9 @@
         </form>
 
         <div id="message"></div>
+        <a id="appLink" class="app-link" href="fsihub://auth/login">
+            Ouvrir FSI Hub
+        </a>
     </div>
 
     <script>
@@ -222,6 +238,11 @@
                     'Votre mot de passe a été réinitialisé avec succès.';
 
                 message.className = 'success';
+
+                // Essayer de rouvrir l’application. Le lien visible reste
+                // disponible si le navigateur bloque l’ouverture automatique.
+                document.getElementById('appLink').style.display = 'block';
+                window.location.href = 'fsihub://auth/login';
 
             } catch (error) {
                 message.textContent = error.message ||

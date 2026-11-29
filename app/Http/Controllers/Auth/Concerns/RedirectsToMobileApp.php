@@ -21,7 +21,7 @@ trait RedirectsToMobileApp
         $jsUrl = json_encode($url, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG
             | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP);
         $htmlUrl = e($url);
-        $logoUrl = e(asset('images/fsi-hub-logo.png'));
+        $logoUrl = e(asset('images/iconefsi.png'));
         $delegationLogoUrl = e(asset('images/delegation_logo.jpeg'));
 
         $title   = $isError ? 'Connexion interrompue' : 'Connexion réussie';

@@ -40,7 +40,7 @@ class AppServiceProvider extends ServiceProvider
 
        ResetPassword::createUrlUsing(function (object $notifiable, string $token) {
 
-    return 'fsi-hub:///password-reset?'
+    return 'fsihub:///password-reset?'
         . http_build_query([
             'token' => $token,
             'email' => $notifiable->getEmailForPasswordReset(),
