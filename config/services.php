@@ -47,6 +47,7 @@ return [
         'client_secret'   => env('GOOGLE_CLIENT_SECRET'),
         'redirect'        => env('GOOGLE_REDIRECT_URI'),
         'mobile_redirect' => env('GOOGLE_MOBILE_REDIRECT', 'fsihub://auth/callback'),
+        'android_package' => env('GOOGLE_ANDROID_PACKAGE', 'cd.ucc.cd.ucc.fsihub'),
     ],
 
     'facebook' => [

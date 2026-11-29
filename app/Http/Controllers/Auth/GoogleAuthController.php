@@ -19,6 +19,15 @@ class GoogleAuthController extends Controller
         return config('services.google.mobile_redirect');
     }
 
+    private function backToGoogleApp(array $params)
+    {
+        // Le fournisseur permet aussi de reprendre la connexion après un redémarrage.
+        return $this->backToApp(
+            ['provider' => 'google', ...$params],
+            config('services.google.android_package')
+        );
+    }
+
     public function redirect()
     {
         return Socialite::driver('google')
@@ -30,23 +39,23 @@ class GoogleAuthController extends Controller
     {
         // Annulation ou refus côté Google (?error=access_denied).
         if ($request->filled('error')) {
-            return $this->backToApp(['error' => 'cancelled']);
+            return $this->backToGoogleApp(['error' => 'cancelled']);
         }
 
         try {
             $googleUser = Socialite::driver('google')->user();
         } catch (InvalidStateException $e) {
             report($e);
-            return $this->backToApp(['error' => 'invalid_state']);
+            return $this->backToGoogleApp(['error' => 'invalid_state']);
         } catch (\Throwable $e) {
             report($e);
-            return $this->backToApp(['error' => 'google_failed']);
+            return $this->backToGoogleApp(['error' => 'google_failed']);
         }
 
         $email = $googleUser->getEmail();
 
         if (!$email) {
-            return $this->backToApp(['error' => 'email_missing']);
+            return $this->backToGoogleApp(['error' => 'email_missing']);
         }
 
         $emailVerified = $googleUser->user['verified_email']
@@ -54,7 +63,7 @@ class GoogleAuthController extends Controller
             ?? false;
 
         if (!$emailVerified) {
-            return $this->backToApp(['error' => 'email_not_verified']);
+            return $this->backToGoogleApp(['error' => 'email_not_verified']);
         }
 
         $code = Str::random(64);
@@ -71,6 +80,6 @@ class GoogleAuthController extends Controller
             now()->addMinutes(5)
         );
 
-        return $this->backToApp(['code' => $code]);
+        return $this->backToGoogleApp(['code' => $code]);
     }
 }

@@ -12,7 +12,7 @@ trait RedirectsToMobileApp
      * Page HTML avec redirection automatique + bouton de secours,
      * plus fiable qu'un simple 302 vers un schéma personnalisé.
      */
-    protected function backToApp(array $params)
+    protected function backToApp(array $params, ?string $androidPackage = null)
     {
         $isError = isset($params['error']);
 
@@ -20,7 +20,16 @@ trait RedirectsToMobileApp
 
         $jsUrl = json_encode($url, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG
             | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP);
-        $htmlUrl = e($url);
+        $buttonUrl = $url;
+        if ($androidPackage && str_contains(request()->userAgent() ?? '', 'Android')) {
+            $scheme = parse_url($url, PHP_URL_SCHEME);
+            if (is_string($scheme) && str_starts_with($url, $scheme . '://')) {
+                // Le clic Android cible le paquet installé en conservant le code.
+                $buttonUrl = 'intent://' . substr($url, strlen($scheme) + 3)
+                    . '#Intent;scheme=' . $scheme . ';package=' . $androidPackage . ';end';
+            }
+        }
+        $htmlUrl = e($buttonUrl);
         $logoUrl = e(asset('images/iconefsi.png'));
         $delegationLogoUrl = e(asset('images/delegation_logo.jpeg'));
 
