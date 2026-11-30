@@ -28,6 +28,7 @@ class AdminPanelProvider extends PanelProvider
             ->brandName('FSI Hub')
             ->favicon(asset('favicon.png'))
             ->login()
+            ->strictAuthorization()
             ->renderHook(
                 PanelsRenderHook::TOPBAR_END,
                 fn () => view('filament.components.logout-confirmation'),

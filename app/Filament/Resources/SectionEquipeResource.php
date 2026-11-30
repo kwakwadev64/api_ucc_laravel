@@ -4,11 +4,13 @@ namespace App\Filament\Resources;
 
 use App\Filament\Resources\SectionEquipeResource\Pages;
 use App\Models\SectionEquipe;
+use App\Models\User;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 
 class SectionEquipeResource extends Resource
 {
@@ -16,6 +18,51 @@ class SectionEquipeResource extends Resource
 
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-group';
     protected static ?string $navigationLabel = 'Sections Équipe';
+
+    /**
+     * Vérifie que l'utilisateur connecté est un super administrateur actif.
+     */
+    public static function isSuperAdmin(): bool
+    {
+        $user = auth()->user();
+
+        return $user instanceof User
+            && $user->role === 'super_admin'
+            && $user->is_active === true;
+    }
+
+    /**
+     * Autorisations générales de la ressource.
+     */
+    public static function canViewAny(): bool
+    {
+        return static::isSuperAdmin();
+    }
+
+    public static function canView(Model $record): bool
+    {
+        return static::isSuperAdmin();
+    }
+
+    public static function canCreate(): bool
+    {
+        return static::isSuperAdmin();
+    }
+
+    public static function canEdit(Model $record): bool
+    {
+        return static::isSuperAdmin();
+    }
+
+    public static function canDelete(Model $record): bool
+    {
+        return static::isSuperAdmin();
+    }
+
+    public static function canDeleteAny(): bool
+    {
+        return static::isSuperAdmin();
+    }
 
     public static function form(Form $form): Form
     {
@@ -45,11 +92,12 @@ class SectionEquipeResource extends Resource
                 Forms\Components\Select::make('membres')
                     ->label('Membres de la section')
                     ->relationship('membres', 'nom')
-                    ->multiple() 
+                    ->multiple()
                     ->searchable()
                     ->preload()
                     ->columnSpanFull(),
-            ])->columns(2);
+            ])
+            ->columns(2);
     }
 
     public static function table(Table $table): Table
@@ -60,13 +108,16 @@ class SectionEquipeResource extends Resource
                     ->label('Section')
                     ->badge()
                     ->sortable(),
+
                 Tables\Columns\TextColumn::make('membres.nom')
                     ->label('Membres')
                     ->badge()
-                    ->limitList(3) 
+                    ->limitList(3)
                     ->searchable(),
+
                 Tables\Columns\TextColumn::make('titre')
                     ->searchable(),
+
                 Tables\Columns\TextColumn::make('annee')
                     ->sortable(),
             ])
@@ -80,8 +131,11 @@ class SectionEquipeResource extends Resource
                     ]),
             ])
             ->actions([
-                Tables\Actions\EditAction::make(),
-                Tables\Actions\DeleteAction::make(),
+                Tables\Actions\EditAction::make()
+                    ->visible(fn () => static::isSuperAdmin()),
+
+                Tables\Actions\DeleteAction::make()
+                    ->visible(fn () => static::isSuperAdmin()),
             ]);
     }
 

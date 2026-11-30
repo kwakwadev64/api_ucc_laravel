@@ -18,14 +18,31 @@ use Filament\Infolists\Infolist;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 
 class ViewRecours extends ViewRecord
 {
     protected static string $resource = RecoursResource::class;
 
+    /**
+     * Autorise uniquement les super administrateurs actifs.
+     */
+    public static function canAccess(array $parameters = []): bool
+    {
+        $user = auth()->user();
+
+        return $user instanceof User
+            && $user->role === 'super_admin'
+            && $user->is_active === true;
+    }
+
+    /**
+     * Chargement sécurisé du recours et de ses relations.
+     */
     protected function resolveRecord(int|string $key): Model
     {
-        return Recours::query()
+        $record = Recours::query()
             ->with([
                 'academicYear',
                 'promotion',
@@ -36,6 +53,15 @@ class ViewRecours extends ViewRecord
                 'juryReview.juryMember',
             ])
             ->findOrFail($key);
+
+        // Vérification de l'autorisation de consulter ce recours.
+        abort_unless(
+            static::canAccess()
+            && RecoursResource::canView($record),
+            403
+        );
+
+        return $record;
     }
 
     /*
@@ -52,6 +78,13 @@ class ViewRecours extends ViewRecord
                 ->icon('heroicon-o-pencil-square')
                 ->color('primary')
 
+                // Affichage réservé aux utilisateurs autorisés.
+                ->visible(
+                    fn (): bool =>
+                        static::canAccess()
+                        && RecoursResource::canEdit($this->record)
+                )
+
                 ->modalHeading('Traitement du recours par le jury')
 
                 ->modalDescription(
@@ -62,7 +95,7 @@ class ViewRecours extends ViewRecord
 
                 /*
                  * ----------------------------------------------------------
-                 * Pré-remplissage du formulaire
+                 * PRÉ-REMPLISSAGE DU FORMULAIRE
                  * ----------------------------------------------------------
                  */
 
@@ -103,10 +136,6 @@ class ViewRecours extends ViewRecord
                     Select::make('jury_member_id')
                         ->label('Membre du jury')
 
-                        /*
-                         * On utilise options() au lieu de relationship().
-                         * Cela évite l'erreur getResults() sur null.
-                         */
                         ->options(function (): array {
                             return User::query()
                                 ->orderBy('last_name')
@@ -126,7 +155,12 @@ class ViewRecours extends ViewRecord
 
                         ->searchable()
                         ->preload()
-                        ->nullable(),
+                        ->nullable()
+                        ->rules([
+                            'nullable',
+                            'integer',
+                            Rule::exists('users', 'id'),
+                        ]),
 
                     Textarea::make('case_presentation')
                         ->label('Présentation du cas')
@@ -151,6 +185,14 @@ class ViewRecours extends ViewRecord
                             'unfounded' => 'Non fondé',
                         ])
                         ->required()
+                        ->rules([
+                            'required',
+                            Rule::in([
+                                'pending',
+                                'founded',
+                                'unfounded',
+                            ]),
+                        ])
                         ->live(),
 
                     DateTimePicker::make('decided_at')
@@ -181,28 +223,80 @@ class ViewRecours extends ViewRecord
                 ->action(function (array $data): void {
 
                     /*
+                     * Vérification de l'accès au moment de l'exécution.
+                     */
+                    abort_unless(
+                        static::canAccess()
+                        && RecoursResource::canEdit($this->record),
+                        403
+                    );
+
+                    /*
+                     * Validation supplémentaire côté serveur.
+                     */
+                    $validated = Validator::make($data, [
+                        'jury_member_id' => [
+                            'nullable',
+                            'integer',
+                            Rule::exists('users', 'id'),
+                        ],
+
+                        'case_presentation' => [
+                            'nullable',
+                            'string',
+                        ],
+
+                        'professor_appreciation' => [
+                            'nullable',
+                            'string',
+                        ],
+
+                        'material_evidence' => [
+                            'nullable',
+                            'string',
+                        ],
+
+                        'decision' => [
+                            'required',
+                            Rule::in([
+                                'pending',
+                                'founded',
+                                'unfounded',
+                            ]),
+                        ],
+
+                        'decision_comment' => [
+                            'nullable',
+                            'string',
+                        ],
+
+                        'decided_at' => [
+                            'nullable',
+                            'date',
+                        ],
+                    ])->validate();
+
+                    /*
                      * Si une décision définitive est prise
                      * sans date, on met automatiquement la date actuelle.
                      */
                     if (
                         in_array(
-                            $data['decision'] ?? null,
+                            $validated['decision'],
                             ['founded', 'unfounded'],
                             true
                         )
-                        && empty($data['decided_at'])
+                        && empty($validated['decided_at'])
                     ) {
-                        $data['decided_at'] = now();
+                        $validated['decided_at'] = now();
                     }
 
                     /*
                      * Si le jury remet le recours "En attente",
                      * aucune date de décision ne doit être conservée.
                      */
-                    if (
-                        ($data['decision'] ?? null) === 'pending'
-                    ) {
-                        $data['decided_at'] = null;
+                    if ($validated['decision'] === 'pending') {
+                        $validated['decided_at'] = null;
                     }
 
                     /*
@@ -214,25 +308,25 @@ class ViewRecours extends ViewRecord
                         ],
                         [
                             'jury_member_id' =>
-                                $data['jury_member_id'] ?? null,
+                                $validated['jury_member_id'] ?? null,
 
                             'case_presentation' =>
-                                $data['case_presentation'] ?? null,
+                                $validated['case_presentation'] ?? null,
 
                             'professor_appreciation' =>
-                                $data['professor_appreciation'] ?? null,
+                                $validated['professor_appreciation'] ?? null,
 
                             'material_evidence' =>
-                                $data['material_evidence'] ?? null,
+                                $validated['material_evidence'] ?? null,
 
                             'decision' =>
-                                $data['decision'],
+                                $validated['decision'],
 
                             'decision_comment' =>
-                                $data['decision_comment'] ?? null,
+                                $validated['decision_comment'] ?? null,
 
                             'decided_at' =>
-                                $data['decided_at'] ?? null,
+                                $validated['decided_at'] ?? null,
                         ]
                     );
 

@@ -4,11 +4,13 @@ namespace App\Filament\Resources;
 
 use App\Filament\Resources\AcademicCalendarResource\Pages;
 use App\Models\AcademicCalendar;
+use App\Models\User;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 
 class AcademicCalendarResource extends Resource
 {
@@ -24,6 +26,54 @@ class AcademicCalendarResource extends Resource
 
     protected static ?string $navigationGroup = 'Gestion académique';
 
+    /**
+     * Vérifie que l'utilisateur est un super administrateur actif.
+     */
+    public static function isSuperAdmin(): bool
+    {
+        $user = auth()->user();
+
+        return $user instanceof User
+            && $user->role === 'super_admin'
+            && $user->is_active === true;
+    }
+
+    /**
+     * Autorisations d'accès à la ressource.
+     */
+    public static function canViewAny(): bool
+    {
+        return static::isSuperAdmin();
+    }
+
+    public static function canView(Model $record): bool
+    {
+        return static::isSuperAdmin();
+    }
+
+    public static function canCreate(): bool
+    {
+        return static::isSuperAdmin();
+    }
+
+    public static function canEdit(Model $record): bool
+    {
+        return static::isSuperAdmin();
+    }
+
+    public static function canDelete(Model $record): bool
+    {
+        return static::isSuperAdmin();
+    }
+
+    public static function canDeleteAny(): bool
+    {
+        return static::isSuperAdmin();
+    }
+
+    /**
+     * Formulaire de création et de modification.
+     */
     public static function form(Form $form): Form
     {
         return $form
@@ -54,6 +104,9 @@ class AcademicCalendarResource extends Resource
             ]);
     }
 
+    /**
+     * Liste des calendriers académiques.
+     */
     public static function table(Table $table): Table
     {
         return $table
@@ -82,7 +135,6 @@ class AcademicCalendarResource extends Resource
                     ->dateTime('d/m/Y H:i')
                     ->sortable(),
             ])
-
             ->filters([
                 Tables\Filters\SelectFilter::make('academic_year_id')
                     ->label('Année académique')
@@ -91,18 +143,19 @@ class AcademicCalendarResource extends Resource
                         'name'
                     ),
             ])
-
             ->actions([
-                Tables\Actions\EditAction::make(),
-                Tables\Actions\DeleteAction::make(),
-            ])
+                Tables\Actions\EditAction::make()
+                    ->visible(fn () => static::isSuperAdmin()),
 
+                Tables\Actions\DeleteAction::make()
+                    ->visible(fn () => static::isSuperAdmin()),
+            ])
             ->bulkActions([
                 Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
+                    Tables\Actions\DeleteBulkAction::make()
+                        ->visible(fn () => static::isSuperAdmin()),
                 ]),
             ])
-
             ->defaultSort(
                 'created_at',
                 'desc'

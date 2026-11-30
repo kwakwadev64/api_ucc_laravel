@@ -107,7 +107,7 @@ class ActualiteObserver
 
             $thumbnailUrl = preg_replace(
     '#/video/upload/#',
-    '/video/upload/so_50,f_jpg,q_auto,w_800/',
+    '/video/upload/so_30,f_jpg,q_auto,w_800/',
     $videoUrl,
     1
 );

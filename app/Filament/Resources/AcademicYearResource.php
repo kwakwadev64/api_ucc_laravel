@@ -4,11 +4,13 @@ namespace App\Filament\Resources;
 
 use App\Filament\Resources\AcademicYearResource\Pages;
 use App\Models\AcademicYear;
+use App\Models\User;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 
 class AcademicYearResource extends Resource
 {
@@ -26,6 +28,54 @@ class AcademicYearResource extends Resource
 
     protected static ?int $navigationSort = 1;
 
+    /**
+     * Vérifie que l'utilisateur est un super administrateur actif.
+     */
+    public static function isSuperAdmin(): bool
+    {
+        $user = auth()->user();
+
+        return $user instanceof User
+            && $user->role === 'super_admin'
+            && $user->is_active === true;
+    }
+
+    /**
+     * Autorisations d'accès à la ressource.
+     */
+    public static function canViewAny(): bool
+    {
+        return static::isSuperAdmin();
+    }
+
+    public static function canView(Model $record): bool
+    {
+        return static::isSuperAdmin();
+    }
+
+    public static function canCreate(): bool
+    {
+        return static::isSuperAdmin();
+    }
+
+    public static function canEdit(Model $record): bool
+    {
+        return static::isSuperAdmin();
+    }
+
+    public static function canDelete(Model $record): bool
+    {
+        return static::isSuperAdmin();
+    }
+
+    public static function canDeleteAny(): bool
+    {
+        return static::isSuperAdmin();
+    }
+
+    /**
+     * Formulaire de création et de modification.
+     */
     public static function form(Form $form): Form
     {
         return $form->schema([
@@ -70,6 +120,9 @@ class AcademicYearResource extends Resource
         ]);
     }
 
+    /**
+     * Liste des années académiques.
+     */
     public static function table(Table $table): Table
     {
         return $table
@@ -92,15 +145,20 @@ class AcademicYearResource extends Resource
                 Tables\Columns\TextColumn::make('status')
                     ->label('Statut')
                     ->badge()
-                    ->formatStateUsing(fn (string $state): string => $state === 'active' ? 'En cours' : 'Clôturée')
-                    ->color(fn (string $state): string => $state === 'active' ? 'success' : 'gray'),
+                    ->formatStateUsing(
+                        fn (string $state): string =>
+                            $state === 'active' ? 'En cours' : 'Clôturée'
+                    )
+                    ->color(
+                        fn (string $state): string =>
+                            $state === 'active' ? 'success' : 'gray'
+                    ),
 
                 Tables\Columns\ToggleColumn::make('recours_is_open')
                     ->label('Recours ouverts')
                     ->onColor('success')
-                    ->offColor('danger'),
-
-                
+                    ->offColor('danger')
+                    ->disabled(fn () => !static::isSuperAdmin()),
             ])
             ->filters([
                 Tables\Filters\SelectFilter::make('status')
@@ -111,17 +169,32 @@ class AcademicYearResource extends Resource
                     ]),
             ])
             ->actions([
-                Tables\Actions\EditAction::make(),
+                Tables\Actions\EditAction::make()
+                    ->visible(fn () => static::isSuperAdmin()),
+
+                Tables\Actions\DeleteAction::make()
+                    ->visible(fn () => static::isSuperAdmin()),
+            ])
+            ->bulkActions([
+                Tables\Actions\BulkActionGroup::make([
+                    Tables\Actions\DeleteBulkAction::make()
+                        ->visible(fn () => static::isSuperAdmin()),
+                ]),
             ])
             ->defaultSort('start_date', 'desc');
     }
 
+    public static function getRelations(): array
+    {
+        return [];
+    }
+
     public static function getPages(): array
-{
-    return [
-        'index' => Pages\ListAcademicYears::route('/'),
-        'create' => Pages\CreateAcademicYear::route('/create'),
-        'edit' => Pages\EditAcademicYear::route('/{record}/edit'),
-    ];
-}
+    {
+        return [
+            'index' => Pages\ListAcademicYears::route('/'),
+            'create' => Pages\CreateAcademicYear::route('/create'),
+            'edit' => Pages\EditAcademicYear::route('/{record}/edit'),
+        ];
+    }
 }

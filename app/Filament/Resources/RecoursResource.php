@@ -5,10 +5,12 @@ namespace App\Filament\Resources;
 use App\Filament\Resources\RecoursResource\Pages;
 use App\Models\AcademicYear;
 use App\Models\Recours;
+use App\Models\User;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 
 class RecoursResource extends Resource
 {
@@ -23,6 +25,51 @@ class RecoursResource extends Resource
     protected static ?string $pluralModelLabel = 'recours';
 
     protected static ?string $navigationGroup = 'Gestion académique';
+
+    /**
+     * Vérifie que l'utilisateur connecté est un super administrateur actif.
+     */
+    public static function isSuperAdmin(): bool
+    {
+        $user = auth()->user();
+
+        return $user instanceof User
+            && $user->role === 'super_admin'
+            && $user->is_active === true;
+    }
+
+    /**
+     * Autorisations d'accès à la ressource.
+     */
+    public static function canViewAny(): bool
+    {
+        return static::isSuperAdmin();
+    }
+
+    public static function canView(Model $record): bool
+    {
+        return static::isSuperAdmin();
+    }
+
+    public static function canCreate(): bool
+    {
+        return static::isSuperAdmin();
+    }
+
+    public static function canEdit(Model $record): bool
+    {
+        return static::isSuperAdmin();
+    }
+
+    public static function canDelete(Model $record): bool
+    {
+        return static::isSuperAdmin();
+    }
+
+    public static function canDeleteAny(): bool
+    {
+        return static::isSuperAdmin();
+    }
 
     public static function form(Form $form): Form
     {
@@ -85,7 +132,6 @@ class RecoursResource extends Resource
                     ->dateTime('d/m/Y H:i')
                     ->sortable(),
             ])
-
             ->filters([
                 Tables\Filters\SelectFilter::make('academic_year_id')
                     ->label('Année académique')
@@ -112,23 +158,24 @@ class RecoursResource extends Resource
                         'decided' => 'Décidé',
                     ]),
             ])
-
             ->actions([
-    Tables\Actions\ViewAction::make()
-        ->label('Voir'),
+                Tables\Actions\ViewAction::make()
+                    ->label('Voir')
+                    ->visible(fn () => static::isSuperAdmin()),
 
-    Tables\Actions\DeleteAction::make()
-        ->label('Supprimer')
-        ->icon('heroicon-o-trash')
-        ->color('danger')
-        ->requiresConfirmation()
-        ->modalHeading('Supprimer ce recours')
-        ->modalDescription('Êtes-vous sûr de vouloir supprimer définitivement ce recours ? Cette action est irréversible.')
-        ->modalSubmitActionLabel('Oui, supprimer'),
-])
-
+                Tables\Actions\DeleteAction::make()
+                    ->label('Supprimer')
+                    ->icon('heroicon-o-trash')
+                    ->color('danger')
+                    ->requiresConfirmation()
+                    ->modalHeading('Supprimer ce recours')
+                    ->modalDescription(
+                        'Êtes-vous sûr de vouloir supprimer définitivement ce recours ? Cette action est irréversible.'
+                    )
+                    ->modalSubmitActionLabel('Oui, supprimer')
+                    ->visible(fn () => static::isSuperAdmin()),
+            ])
             ->bulkActions([])
-
             ->defaultSort('submitted_at', 'desc');
     }
 

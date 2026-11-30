@@ -4,6 +4,7 @@ namespace App\Filament\Resources;
 
 use App\Filament\Resources\PhotoFamilleResource\Pages;
 use App\Models\PhotoFamille;
+use App\Models\User;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
@@ -16,6 +17,7 @@ use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
+use Illuminate\Database\Eloquent\Model;
 
 class PhotoFamilleResource extends Resource
 {
@@ -24,6 +26,51 @@ class PhotoFamilleResource extends Resource
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
 
     protected static ?string $navigationLabel = 'Photos de Famille';
+
+    /**
+     * Vérifie que l'utilisateur est un super administrateur actif.
+     */
+    public static function isSuperAdmin(): bool
+    {
+        $user = auth()->user();
+
+        return $user instanceof User
+            && $user->role === 'super_admin'
+            && $user->is_active === true;
+    }
+
+    /**
+     * Autorisations d'accès à la ressource.
+     */
+    public static function canViewAny(): bool
+    {
+        return static::isSuperAdmin();
+    }
+
+    public static function canView(Model $record): bool
+    {
+        return static::isSuperAdmin();
+    }
+
+    public static function canCreate(): bool
+    {
+        return static::isSuperAdmin();
+    }
+
+    public static function canEdit(Model $record): bool
+    {
+        return static::isSuperAdmin();
+    }
+
+    public static function canDelete(Model $record): bool
+    {
+        return static::isSuperAdmin();
+    }
+
+    public static function canDeleteAny(): bool
+    {
+        return static::isSuperAdmin();
+    }
 
     public static function form(Form $form): Form
     {
@@ -54,13 +101,13 @@ class PhotoFamilleResource extends Resource
                 ->live()
                 ->afterStateUpdated(fn (callable $set) => $set('promotion_id', null)),
 
-            // Promotion filtrée selon la faculté choisie
+            // Promotion
             Select::make('promotion_id')
-                    ->label('Promotion')
-                    ->relationship('promotion', 'name')
-                    ->searchable()
-                    ->preload()
-                    ->required(),
+                ->label('Promotion')
+                ->relationship('promotion', 'name')
+                ->searchable()
+                ->preload()
+                ->required(),
 
             Toggle::make('is_active')
                 ->label('Afficher sur l\'application')
@@ -119,11 +166,13 @@ class PhotoFamilleResource extends Resource
 
             ])
             ->actions([
-                Tables\Actions\EditAction::make(),
+                Tables\Actions\EditAction::make()
+                    ->visible(fn () => static::isSuperAdmin()),
             ])
             ->bulkActions([
                 Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
+                    Tables\Actions\DeleteBulkAction::make()
+                        ->visible(fn () => static::isSuperAdmin()),
                 ]),
             ]);
     }

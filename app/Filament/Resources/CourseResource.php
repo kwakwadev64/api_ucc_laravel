@@ -10,6 +10,7 @@ use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 
 class CourseResource extends Resource
 {
@@ -19,6 +20,50 @@ class CourseResource extends Resource
 
     protected static ?string $navigationLabel = 'Cours';
 
+    /**
+     * Vérifie que l'utilisateur est un super administrateur actif.
+     */
+    public static function isSuperAdmin(): bool
+    {
+        $user = auth()->user();
+
+        return $user instanceof User
+            && $user->role === 'super_admin'
+            && $user->is_active === true;
+    }
+
+    /**
+     * Autorisations d'accès à la ressource.
+     */
+    public static function canViewAny(): bool
+    {
+        return static::isSuperAdmin();
+    }
+
+    public static function canView(Model $record): bool
+    {
+        return static::isSuperAdmin();
+    }
+
+    public static function canCreate(): bool
+    {
+        return static::isSuperAdmin();
+    }
+
+    public static function canEdit(Model $record): bool
+    {
+        return static::isSuperAdmin();
+    }
+
+    public static function canDelete(Model $record): bool
+    {
+        return static::isSuperAdmin();
+    }
+
+    public static function canDeleteAny(): bool
+    {
+        return static::isSuperAdmin();
+    }
 
     public static function form(Form $form): Form
     {
@@ -35,14 +80,13 @@ class CourseResource extends Resource
                                 return [
                                     $user->id => $user->first_name
                                         ? $user->first_name . ' ' . $user->last_name
-                                        : 'Utilisateur sans nom'
+                                        : 'Utilisateur sans nom',
                                 ];
                             })
                     )
                     ->searchable()
                     ->preload()
                     ->required(),
-
 
                 Forms\Components\Select::make('promotion_id')
                     ->label('Promotion')
@@ -51,7 +95,6 @@ class CourseResource extends Resource
                     ->preload()
                     ->required(),
 
-
                 Forms\Components\Select::make('academic_year_id')
                     ->label('Année académique')
                     ->relationship('academicYear', 'name')
@@ -59,19 +102,16 @@ class CourseResource extends Resource
                     ->preload()
                     ->required(),
 
-
                 Forms\Components\TextInput::make('title')
                     ->label('Titre du cours')
                     ->required()
                     ->maxLength(255),
 
-
                 Forms\Components\Textarea::make('description')
                     ->label('Description')
                     ->columnSpanFull(),
 
-
-               Forms\Components\FileUpload::make('file_path')
+                Forms\Components\FileUpload::make('file_path')
                     ->label('Fichier du cours')
                     ->disk('public')
                     ->directory('courses')
@@ -88,14 +128,13 @@ class CourseResource extends Resource
                         'application/x-rar-compressed',
                         'image/jpeg',
                         'image/png',
-                    ])->maxSize(102400),
-
+                    ])
+                    ->maxSize(102400),
 
                 Forms\Components\TextInput::make('file_type')
                     ->label('Type du fichier')
                     ->disabled()
                     ->dehydrated(),
-
 
                 Forms\Components\Toggle::make('is_published')
                     ->label('Publié')
@@ -103,7 +142,6 @@ class CourseResource extends Resource
 
             ]);
     }
-
 
     public static function table(Table $table): Table
     {
@@ -115,7 +153,6 @@ class CourseResource extends Resource
                     ->searchable()
                     ->sortable(),
 
-
                 Tables\Columns\TextColumn::make('teacher.first_name')
                     ->label('Enseignant')
                     ->formatStateUsing(function ($state, $record) {
@@ -126,17 +163,14 @@ class CourseResource extends Resource
                     ->searchable()
                     ->sortable(),
 
-
                 Tables\Columns\TextColumn::make('promotion.level')
                     ->label('Promotion')
                     ->searchable()
                     ->sortable(),
 
-
                 Tables\Columns\TextColumn::make('academicYear.name')
                     ->label('Année académique')
                     ->sortable(),
-
 
                 Tables\Columns\TextColumn::make('file_path')
                     ->label('Document')
@@ -150,7 +184,6 @@ class CourseResource extends Resource
                     ->label('Publié')
                     ->boolean(),
 
-
                 Tables\Columns\TextColumn::make('created_at')
                     ->label('Créé le')
                     ->dateTime()
@@ -158,27 +191,26 @@ class CourseResource extends Resource
                     ->toggleable(isToggledHiddenByDefault: true),
 
             ])
-
             ->filters([])
-
             ->actions([
-                Tables\Actions\EditAction::make(),
-                Tables\Actions\DeleteAction::make(),
-            ])
+                Tables\Actions\EditAction::make()
+                    ->visible(fn () => static::isSuperAdmin()),
 
+                Tables\Actions\DeleteAction::make()
+                    ->visible(fn () => static::isSuperAdmin()),
+            ])
             ->bulkActions([
                 Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
+                    Tables\Actions\DeleteBulkAction::make()
+                        ->visible(fn () => static::isSuperAdmin()),
                 ]),
             ]);
     }
-
 
     public static function getRelations(): array
     {
         return [];
     }
-
 
     public static function getPages(): array
     {

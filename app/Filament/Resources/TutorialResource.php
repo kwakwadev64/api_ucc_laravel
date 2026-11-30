@@ -4,6 +4,8 @@ namespace App\Filament\Resources;
 
 use App\Filament\Resources\TutorialResource\Pages;
 use App\Models\Tutorial;
+use App\Models\User;
+use Illuminate\Database\Eloquent\Model;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
@@ -22,10 +24,85 @@ class TutorialResource extends Resource
 
     protected static ?string $pluralModelLabel = 'Tutoriels';
 
+
+    /*
+    |--------------------------------------------------------------------------
+    | AUTORISATIONS
+    |--------------------------------------------------------------------------
+    */
+
+    /**
+     * Vérifier que l'utilisateur est un super administrateur actif.
+     */
+    public static function isSuperAdmin(): bool
+    {
+        $user = auth()->user();
+
+        return $user instanceof User
+            && $user->role === 'super_admin'
+            && $user->is_active === true;
+    }
+
+    /**
+     * Accès à la liste des tutoriels.
+     */
+    public static function canViewAny(): bool
+    {
+        return static::isSuperAdmin();
+    }
+
+    /**
+     * Consultation d'un tutoriel.
+     */
+    public static function canView(Model $record): bool
+    {
+        return static::isSuperAdmin();
+    }
+
+    /**
+     * Création d'un tutoriel.
+     */
+    public static function canCreate(): bool
+    {
+        return static::isSuperAdmin();
+    }
+
+    /**
+     * Modification d'un tutoriel.
+     */
+    public static function canEdit(Model $record): bool
+    {
+        return static::isSuperAdmin();
+    }
+
+    /**
+     * Suppression d'un tutoriel.
+     */
+    public static function canDelete(Model $record): bool
+    {
+        return static::isSuperAdmin();
+    }
+
+    /**
+     * Suppression groupée.
+     */
+    public static function canDeleteAny(): bool
+    {
+        return static::isSuperAdmin();
+    }
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | FORMULAIRE
+    |--------------------------------------------------------------------------
+    */
+
     public static function form(Form $form): Form
     {
         return $form
             ->schema([
+
                 Forms\Components\Select::make('youtube_type')
                     ->label('Type')
                     ->options([
@@ -45,13 +122,22 @@ class TutorialResource extends Resource
                     ->required()
                     ->url()
                     ->maxLength(500),
+
             ]);
     }
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | TABLEAU DES TUTORIELS
+    |--------------------------------------------------------------------------
+    */
 
     public static function table(Table $table): Table
     {
         return $table
             ->columns([
+
                 Tables\Columns\ImageColumn::make('thumbnail')
                     ->label('Miniature'),
 
@@ -79,20 +165,41 @@ class TutorialResource extends Resource
                     ->label('Ajouté le')
                     ->dateTime('d/m/Y H:i')
                     ->sortable(),
+
             ])
+
             ->filters([
                 //
             ])
+
             ->actions([
-                Tables\Actions\EditAction::make(),
-                Tables\Actions\DeleteAction::make(),
+
+                Tables\Actions\EditAction::make()
+                    ->visible(fn () => TutorialResource::isSuperAdmin()),
+
+                Tables\Actions\DeleteAction::make()
+                    ->visible(fn () => TutorialResource::isSuperAdmin()),
+
             ])
+
             ->bulkActions([
+
                 Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
+
+                    Tables\Actions\DeleteBulkAction::make()
+                        ->visible(fn () => TutorialResource::isSuperAdmin()),
+
                 ]),
+
             ]);
     }
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | PAGES
+    |--------------------------------------------------------------------------
+    */
 
     public static function getPages(): array
     {

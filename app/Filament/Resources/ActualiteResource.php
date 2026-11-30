@@ -4,6 +4,7 @@ namespace App\Filament\Resources;
 
 use App\Filament\Resources\ActualiteResource\Pages;
 use App\Models\Actualite;
+use App\Models\User;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
@@ -17,6 +18,7 @@ use Filament\Forms\Components\Placeholder;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\IconColumn;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Storage;
 
 class ActualiteResource extends Resource
@@ -24,6 +26,51 @@ class ActualiteResource extends Resource
     protected static ?string $model = Actualite::class;
 
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
+
+    /**
+     * Vérifie que l'utilisateur est un super administrateur actif.
+     */
+    public static function isSuperAdmin(): bool
+    {
+        $user = auth()->user();
+
+        return $user instanceof User
+            && $user->role === 'super_admin'
+            && $user->is_active === true;
+    }
+
+    /**
+     * Autorisations d'accès à la ressource.
+     */
+    public static function canViewAny(): bool
+    {
+        return static::isSuperAdmin();
+    }
+
+    public static function canView(Model $record): bool
+    {
+        return static::isSuperAdmin();
+    }
+
+    public static function canCreate(): bool
+    {
+        return static::isSuperAdmin();
+    }
+
+    public static function canEdit(Model $record): bool
+    {
+        return static::isSuperAdmin();
+    }
+
+    public static function canDelete(Model $record): bool
+    {
+        return static::isSuperAdmin();
+    }
+
+    public static function canDeleteAny(): bool
+    {
+        return static::isSuperAdmin();
+    }
 
     /**
      * Construire l'URL d'une miniature.
@@ -42,6 +89,9 @@ class ActualiteResource extends Resource
         return Storage::disk('public')->url($path);
     }
 
+    /**
+     * Formulaire de création et de modification.
+     */
     public static function form(Form $form): Form
     {
         return $form->schema([
@@ -112,6 +162,9 @@ class ActualiteResource extends Resource
         ]);
     }
 
+    /**
+     * Liste des actualités.
+     */
     public static function table(Table $table): Table
     {
         return $table->columns([
@@ -188,11 +241,16 @@ class ActualiteResource extends Resource
         ])
         ->filters([])
         ->actions([
-            Tables\Actions\EditAction::make(),
+            Tables\Actions\EditAction::make()
+                ->visible(fn () => static::isSuperAdmin()),
+
+            Tables\Actions\DeleteAction::make()
+                ->visible(fn () => static::isSuperAdmin()),
         ])
         ->bulkActions([
             Tables\Actions\BulkActionGroup::make([
-                Tables\Actions\DeleteBulkAction::make(),
+                Tables\Actions\DeleteBulkAction::make()
+                    ->visible(fn () => static::isSuperAdmin()),
             ]),
         ]);
     }
