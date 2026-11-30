@@ -18,10 +18,9 @@ class PromotionRequestTrendChart extends DashboardChart
      * Accès réservé exclusivement au super-admin.
      */
     public static function canView(): bool
-    {
-        return auth()->user()?->hasRole('super_admin') ?? false;
-    }
-
+{
+    return auth()->user()?->role === 'super_admin';
+}
     protected function getData(): array
     {
         $query = PromotionRequest::query()

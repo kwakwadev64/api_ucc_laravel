@@ -26,25 +26,35 @@ use App\Http\Controllers\Api\GoogleAuthController;
 use App\Http\Controllers\Api\FacebookAuthController;
 use App\Http\Controllers\Api\AppVersionController;
 
-require __DIR__.'/auth.php';
+/*
+|--------------------------------------------------------------------------
+| Routes d'authentification
+|--------------------------------------------------------------------------
+*/
+
+require __DIR__ . '/auth.php';
 
 
+/*
+|--------------------------------------------------------------------------
+| Informations publiques de l'application
+|--------------------------------------------------------------------------
+*/
 
 Route::get('/app-version', [AppVersionController::class, 'show'])
     ->middleware('throttle:30,1');
-//Options inscription
 
-Route::get(
-    '/register-options',
-    [RegisterOptionController::class, 'index']
-);
+Route::get('/register-options', [RegisterOptionController::class, 'index'])
+    ->middleware('throttle:30,1');
 
+
+/*
+|--------------------------------------------------------------------------
+| Authentification Google
+|--------------------------------------------------------------------------
+*/
 
 Route::post('/auth/google/exchange', [GoogleAuthController::class, 'exchange'])
-    ->middleware('throttle:10,1');
-
-//verifier l'identifiant
-Route::post('/verifier-identifiant', [IdentifiantController::class, 'verifier'])
     ->middleware('throttle:10,1');
 
 Route::post('/auth/google/complete-registration', [
@@ -53,47 +63,164 @@ Route::post('/auth/google/complete-registration', [
 ])->middleware('throttle:5,1');
 
 
+/*
+|--------------------------------------------------------------------------
+| Vérification de l'identifiant
+|--------------------------------------------------------------------------
+*/
 
+Route::post('/verifier-identifiant', [
+    IdentifiantController::class,
+    'verifier'
+])->middleware('throttle:5,1');
+
+
+/*
+|--------------------------------------------------------------------------
+| Authentification Facebook
+|--------------------------------------------------------------------------
+*/
 
 Route::prefix('auth/facebook')->group(function () {
+
     Route::post('/exchange', [FacebookAuthController::class, 'exchange'])
         ->middleware('throttle:10,1');
 
-    Route::post('/complete-registration', [FacebookAuthController::class, 'completeRegistration'])
-        ->middleware('throttle:5,1');
+    Route::post('/complete-registration', [
+        FacebookAuthController::class,
+        'completeRegistration'
+    ])->middleware('throttle:5,1');
+
 });
 
-//Route pour le site web
-// Route publique pour se connecter
-Route::post('/login-site', [AuthController::class, 'login']);
+
+/*
+|--------------------------------------------------------------------------
+| Authentification du site web
+|--------------------------------------------------------------------------
+*/
+
+Route::post('/login-site', [AuthController::class, 'login'])
+    ->middleware('throttle:5,1');
 
 
-Route::get('/tutorials', [TutorialController::class, 'index']);
-Route::get('/tutorials/{tutorial}', [TutorialController::class, 'show']);
-// Routes protégées par Sanctum
+/*
+|--------------------------------------------------------------------------
+| Tutoriels publics
+|--------------------------------------------------------------------------
+*/
 
-Route::middleware('auth:sanctum')->group(function () {
-    Route::get('/photos/{id}/download', [PhotoController::class, 'download']);
+Route::middleware('throttle:60,1')->group(function () {
+
+    Route::get('/tutorials', [TutorialController::class, 'index']);
+
+    Route::get('/tutorials/{tutorial}', [TutorialController::class, 'show']);
+
 });
-Route::get('/accueil-site', [\App\Http\Controllers\site\HomeController::class, 'getHomeData']);
-Route::post('/contact-site', [\App\Http\Controllers\site\MailController::class, 'sendMail']);
-Route::get('/galerie-site', [PhotoFamilleController::class, 'index']);
-Route::get('/actualites', [ActualiteController::class, 'index']);
-Route::get('/actualites/{id}', [NewsController::class, 'show']);
-Route::get('/equipes-site', [\App\Http\Controllers\site\EquipeController::class, 'index']);
 
-// Chatbot public : informations UCC publiées uniquement.
-Route::post(
-    '/public/chatbot/message',
-    [ChatbotController::class, 'publicMessage']
-)->middleware('throttle:5,1');
 
-//Routes protégées
+/*
+|--------------------------------------------------------------------------
+| Téléchargement des photos
+|--------------------------------------------------------------------------
+*/
 
-Route::middleware(['auth:sanctum'])->group(function () {
+Route::middleware([
+    'auth:sanctum',
+    'throttle:60,1',
+])->group(function () {
 
-    Route::get('/promotion-requests/current', [PromotionRequestController::class, 'current']);
-    Route::post('/promotion-requests', [PromotionRequestController::class, 'store']);
+    Route::get('/photos/{id}/download', [
+        PhotoController::class,
+        'download'
+    ])->middleware('throttle:20,1');
+
+});
+
+
+/*
+|--------------------------------------------------------------------------
+| Routes publiques du site
+|--------------------------------------------------------------------------
+*/
+
+Route::middleware('throttle:60,1')->group(function () {
+
+    Route::get('/accueil-site', [
+        \App\Http\Controllers\site\HomeController::class,
+        'getHomeData'
+    ]);
+
+    Route::get('/galerie-site', [
+        PhotoFamilleController::class,
+        'index'
+    ]);
+
+    Route::get('/actualites', [
+        ActualiteController::class,
+        'index'
+    ]);
+
+    Route::get('/actualites/{id}', [
+        NewsController::class,
+        'show'
+    ]);
+
+    Route::get('/equipes-site', [
+        \App\Http\Controllers\site\EquipeController::class,
+        'index'
+    ]);
+
+});
+
+// Formulaire de contact : limitation plus stricte.
+Route::post('/contact-site', [
+    \App\Http\Controllers\site\MailController::class,
+    'sendMail'
+])->middleware('throttle:3,1');
+
+
+/*
+|--------------------------------------------------------------------------
+| Chatbot public
+|--------------------------------------------------------------------------
+*/
+
+// Informations publiques de l'UCC uniquement.
+Route::post('/public/chatbot/message', [
+    ChatbotController::class,
+    'publicMessage'
+])->middleware('throttle:5,1');
+
+
+/*
+|--------------------------------------------------------------------------
+| Routes réservées aux utilisateurs authentifiés
+|--------------------------------------------------------------------------
+*/
+
+Route::middleware([
+    'auth:sanctum',
+    'throttle:120,1',
+])->group(function () {
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | Demandes de changement de promotion
+    |--------------------------------------------------------------------------
+    */
+
+    Route::get('/promotion-requests/current', [
+        PromotionRequestController::class,
+        'current'
+    ]);
+
+    Route::post('/promotion-requests', [
+        PromotionRequestController::class,
+        'store'
+    ])->middleware('throttle:5,1');
+
 
     /*
     |--------------------------------------------------------------------------
@@ -101,35 +228,36 @@ Route::middleware(['auth:sanctum'])->group(function () {
     |--------------------------------------------------------------------------
     */
 
-    Route::get(
-        '/courses',
-        [CourseController::class, 'index']
-    );
+    Route::get('/courses', [
+        CourseController::class,
+        'index'
+    ]);
 
-    Route::get(
-        '/courses/{course}',
-        [CourseController::class, 'show']
-    );
+    Route::get('/courses/{course}', [
+        CourseController::class,
+        'show'
+    ]);
 
-    Route::post(
-        '/courses',
-        [CourseController::class, 'store']
-    );
+    Route::post('/courses', [
+        CourseController::class,
+        'store'
+    ])->middleware('throttle:10,1');
 
-    Route::put(
-        '/courses/{course}',
-        [CourseController::class, 'update']
-    );
+    Route::put('/courses/{course}', [
+        CourseController::class,
+        'update'
+    ])->middleware('throttle:10,1');
 
-    Route::delete(
-        '/courses/{course}',
-        [CourseController::class, 'destroy']
-    );
+    Route::delete('/courses/{course}', [
+        CourseController::class,
+        'destroy'
+    ])->middleware('throttle:10,1');
 
-    Route::get(
-        '/courses/{course}/download',
-        [CourseController::class, 'download']
-    );
+    Route::get('/courses/{course}/download', [
+        CourseController::class,
+        'download'
+    ])->middleware('throttle:30,1');
+
 
     /*
     |--------------------------------------------------------------------------
@@ -139,17 +267,18 @@ Route::middleware(['auth:sanctum'])->group(function () {
 
     Route::prefix('course-schedules')->group(function () {
 
-        Route::get(
-            '/',
-            [ScheduleController::class, 'indexCourses']
-        );
+        Route::get('/', [
+            ScheduleController::class,
+            'indexCourses'
+        ]);
 
-        Route::post(
-            '/',
-            [ScheduleController::class, 'storeCourse']
-        );
+        Route::post('/', [
+            ScheduleController::class,
+            'storeCourse'
+        ])->middleware('throttle:10,1');
 
     });
+
 
     /*
     |--------------------------------------------------------------------------
@@ -159,17 +288,18 @@ Route::middleware(['auth:sanctum'])->group(function () {
 
     Route::prefix('exam-schedules')->group(function () {
 
-        Route::get(
-            '/',
-            [ScheduleController::class, 'indexExams']
-        );
+        Route::get('/', [
+            ScheduleController::class,
+            'indexExams'
+        ]);
 
-        Route::post(
-            '/',
-            [ScheduleController::class, 'storeExam']
-        );
+        Route::post('/', [
+            ScheduleController::class,
+            'storeExam'
+        ])->middleware('throttle:10,1');
 
     });
+
 
     /*
     |--------------------------------------------------------------------------
@@ -177,69 +307,129 @@ Route::middleware(['auth:sanctum'])->group(function () {
     |--------------------------------------------------------------------------
     */
 
-    Route::get(
-        '/schedules/{schedule}',
-        [ScheduleController::class, 'show']
-    );
+    Route::get('/schedules/{schedule}', [
+        ScheduleController::class,
+        'show'
+    ]);
 
-    Route::put(
-        '/schedules/{schedule}',
-        [ScheduleController::class, 'update']
-    );
+    Route::put('/schedules/{schedule}', [
+        ScheduleController::class,
+        'update'
+    ])->middleware('throttle:10,1');
 
-    Route::delete(
-        '/schedules/{schedule}',
-        [ScheduleController::class, 'destroy']
-    );
+    Route::delete('/schedules/{schedule}', [
+        ScheduleController::class,
+        'destroy'
+    ])->middleware('throttle:10,1');
 
 
-     /*
+    /*
     |--------------------------------------------------------------------------
-     Archives
+    | Archives
     |--------------------------------------------------------------------------
     */
-
 
     Route::prefix('archives')->group(function () {
-    Route::get('/', [ArchiveController::class, 'index']);
-    Route::get('/{archive}', [ArchiveController::class, 'show']);
+
+        Route::get('/', [
+            ArchiveController::class,
+            'index'
+        ]);
+
+        Route::get('/{archive}', [
+            ArchiveController::class,
+            'show'
+        ]);
+
+    });
 
 
-});
-
-
-Route::post('/academic-results/check', [AcademicResultController::class, 'check']);
-
-Route::get('/appeal-reasons', [AppealReasonController::class, 'index']);
-
-
-
- Route::get('/recours/options', [RecoursController::class, 'options']);
-Route::get('/recours/{recours}/attachments/{attachment}', [RecoursController::class, 'download']);
-Route::get('/recours', [RecoursController::class, 'index']);
-Route::post('/recours', [RecoursController::class, 'store']);
-
-Route::get('/recours/{recours}', [RecoursController::class, 'show']);
-
-
- /*
+    /*
     |--------------------------------------------------------------------------
-     Calendrier academique
+    | Vérification des résultats académiques
     |--------------------------------------------------------------------------
     */
 
-Route::prefix('academic-calendars')->group(function () {
-    Route::get('/', [AcademicCalendarController::class, 'index']);
-    Route::get('/{academicCalendar}', [AcademicCalendarController::class, 'show']);
-});
+    Route::post('/academic-results/check', [
+        AcademicResultController::class,
+        'check'
+    ])->middleware('throttle:10,1');
 
 
+    /*
+    |--------------------------------------------------------------------------
+    | Motifs de recours
+    |--------------------------------------------------------------------------
+    */
+
+    Route::get('/appeal-reasons', [
+        AppealReasonController::class,
+        'index'
+    ]);
 
 
+    /*
+    |--------------------------------------------------------------------------
+    | Recours académiques
+    |--------------------------------------------------------------------------
+    */
 
-    // Chatbot étudiant : contexte limité aux données accessibles à l'étudiant connecté.
-    Route::post(
-    '/chatbot/message',
-    [ChatbotController::class, 'studentMessage']
-)->middleware('throttle:10,1');
+    Route::get('/recours/options', [
+        RecoursController::class,
+        'options'
+    ]);
+
+    Route::get('/recours/{recours}/attachments/{attachment}', [
+        RecoursController::class,
+        'download'
+    ])->middleware('throttle:20,1');
+
+    Route::get('/recours', [
+        RecoursController::class,
+        'index'
+    ]);
+
+    Route::post('/recours', [
+        RecoursController::class,
+        'store'
+    ])->middleware('throttle:5,1');
+
+    Route::get('/recours/{recours}', [
+        RecoursController::class,
+        'show'
+    ]);
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | Calendrier académique
+    |--------------------------------------------------------------------------
+    */
+
+    Route::prefix('academic-calendars')->group(function () {
+
+        Route::get('/', [
+            AcademicCalendarController::class,
+            'index'
+        ]);
+
+        Route::get('/{academicCalendar}', [
+            AcademicCalendarController::class,
+            'show'
+        ]);
+
+    });
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | Chatbot étudiant
+    |--------------------------------------------------------------------------
+    */
+
+    Route::post('/chatbot/message', [
+        ChatbotController::class,
+        'studentMessage'
+    ])->middleware('throttle:10,1');
+
 });

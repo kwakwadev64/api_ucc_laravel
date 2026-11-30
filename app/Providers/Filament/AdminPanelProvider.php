@@ -25,6 +25,7 @@ class AdminPanelProvider extends PanelProvider
             ->default()
             ->id('admin')
             ->path('ucc-control-panel-7x9')
+            ->loginRouteSlug('access-gateway-83k')
             ->brandName('FSI Hub')
             ->favicon(asset('favicon.png'))
             ->login()

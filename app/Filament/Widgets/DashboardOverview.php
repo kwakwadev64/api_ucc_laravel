@@ -22,10 +22,10 @@ class DashboardOverview extends StatsOverviewWidget
     /**
      * Accès réservé exclusivement au super-admin.
      */
-    public static function canView(): bool
-    {
-        return auth()->user()?->hasRole('super_admin') ?? false;
-    }
+   public static function canView(): bool
+{
+    return auth()->user()?->role === 'super_admin';
+}
 
     protected function getStats(): array
     {

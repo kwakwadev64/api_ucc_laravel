@@ -16,9 +16,9 @@ class AdministrativeRequestsChart extends DashboardChart
     /**
      * Autoriser uniquement les administrateurs.
      */
- public static function canView(): bool
+public static function canView(): bool
 {
-    return auth()->user()?->hasRole('super_admin') ?? false;
+    return auth()->user()?->role === 'super_admin';
 }
 
     protected function getData(): array
