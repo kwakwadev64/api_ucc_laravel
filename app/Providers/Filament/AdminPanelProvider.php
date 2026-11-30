@@ -24,7 +24,7 @@ class AdminPanelProvider extends PanelProvider
         return $panel
             ->default()
             ->id('admin')
-            ->path('admin')
+            ->path('ucc-control-panel-7x9')
             ->brandName('FSI Hub')
             ->favicon(asset('favicon.png'))
             ->login()
