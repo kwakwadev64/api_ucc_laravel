@@ -3,6 +3,7 @@
 namespace App\Observers;
 
 use App\Models\Actualite;
+use App\Services\NotificationService;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Log;
 use Cloudinary\Cloudinary;
@@ -15,7 +16,14 @@ class ActualiteObserver
      */
     public function created(Actualite $actualite): void
     {
+
+        
         $this->generateThumbnail($actualite);
+
+        // Envoyer une notification uniquement si l'actualité est publiée.
+        if ($actualite->is_published) {
+            $this->sendNotification($actualite);
+        }
     }
 
     /**
@@ -23,9 +31,45 @@ class ActualiteObserver
      */
     public function updated(Actualite $actualite): void
     {
-        // On relance le traitement uniquement si le média a changé.
+        // Régénérer la miniature uniquement si le média a changé.
         if ($actualite->wasChanged('image_url')) {
             $this->generateThumbnail($actualite);
+        }
+
+        // Envoyer une notification uniquement lors du passage
+        // d'une actualité non publiée à publiée.
+        if (
+            $actualite->wasChanged('is_published')
+            && $actualite->is_published
+        ) {
+            $this->sendNotification($actualite);
+        }
+    }
+
+    /**
+     * Envoyer une notification à tous les étudiants actifs.
+     */
+    private function sendNotification(Actualite $actualite): void
+    {
+        try {
+            app(NotificationService::class)->send([
+                'title' => 'Nouvelle actualité : ' . $actualite->titre,
+                'body' => $actualite->description,
+                'category' => 'actualites',
+                'audience_type' => 'general',
+                'source_type' => Actualite::class,
+                'source_id' => $actualite->id,
+            ]);
+
+            Log::info('Notification d’actualité créée', [
+                'actualite_id' => $actualite->id,
+            ]);
+
+        } catch (Throwable $e) {
+            Log::error('Erreur notification actualité', [
+                'actualite_id' => $actualite->id,
+                'error' => $e->getMessage(),
+            ]);
         }
     }
 
@@ -53,7 +97,6 @@ class ActualiteObserver
 
             // CAS 1 : IMAGE
             if (str_starts_with($mimeType, 'image/')) {
-
                 $actualite->updateQuietly([
                     'media_type' => 'image',
                     'thumbnail_url' => $media,
@@ -100,17 +143,13 @@ class ActualiteObserver
             $videoUrl = $result['secure_url'];
 
             // Construire l'URL de la miniature.
-            // so_0 : première image de la vidéo.
-            // f_jpg : format JPEG.
-            // q_auto : qualité automatique.
-            // w_800 : largeur de 800 pixels.
-
             $thumbnailUrl = preg_replace(
-    '#/video/upload/#',
-    '/video/upload/so_30,f_jpg,q_auto,w_800/',
-    $videoUrl,
-    1
-);
+                '#/video/upload/#',
+                '/video/upload/so_30,f_jpg,q_auto,w_800/',
+                $videoUrl,
+                1
+            );
+
             // Remplacer l'extension vidéo par JPG.
             $thumbnailUrl = preg_replace(
                 '/\.[^\.\/?]+$/',
@@ -130,7 +169,6 @@ class ActualiteObserver
             ]);
 
         } catch (Throwable $e) {
-
             Log::error('Erreur génération miniature actualité', [
                 'actualite_id' => $actualite->id,
                 'error' => $e->getMessage(),

@@ -11,6 +11,7 @@ use Filament\Models\Contracts\FilamentUser;
 use Filament\Models\Contracts\HasName;
 use Filament\Panel;
 use App\Models\Archive;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class User extends Authenticatable implements FilamentUser, HasName
 {
@@ -140,5 +141,23 @@ public function promotionRequests()
 public function sendPasswordResetNotification($token): void
 {
     $this->notify(new \App\Notifications\CustomResetPasswordNotification($token));
+}
+
+// Notifications reçues par l'utilisateur
+public function hubNotifications(): HasMany
+{
+    return $this->hasMany(HubNotificationRecipient::class);
+}
+
+// Appareils enregistrés pour les notifications push
+public function deviceTokens(): HasMany
+{
+    return $this->hasMany(DeviceToken::class);
+}
+
+// Préférences de notifications
+public function notificationPreferences(): HasMany
+{
+    return $this->hasMany(NotificationPreference::class);
 }
 }

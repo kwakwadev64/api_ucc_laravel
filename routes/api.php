@@ -1,3 +1,4 @@
+
 <?php
 
 use Illuminate\Http\Request;
@@ -13,6 +14,7 @@ use App\Http\Controllers\Api\AcademicResultController;
 use App\Http\Controllers\Api\AppealReasonController;
 use App\Http\Controllers\Api\RecoursController;
 use App\Http\Controllers\Api\TutorialController;
+use App\Http\Controllers\Api\HubNotificationController;
 
 use App\Http\Controllers\site\PhotoFamilleController;
 use App\Http\Controllers\site\AuthController;
@@ -25,6 +27,8 @@ use App\Http\Controllers\Api\PromotionRequestController;
 use App\Http\Controllers\Api\GoogleAuthController;
 use App\Http\Controllers\Api\FacebookAuthController;
 use App\Http\Controllers\Api\AppVersionController;
+use App\Http\Controllers\Api\DeviceTokenController;
+use App\Http\Controllers\Api\NotificationPreferenceController;
 
 /*
 |--------------------------------------------------------------------------
@@ -224,6 +228,47 @@ Route::middleware([
 
     /*
     |--------------------------------------------------------------------------
+    | Notifications FSI Hub
+    |--------------------------------------------------------------------------
+    */
+
+    Route::prefix('notifications')->group(function () {
+
+        // Liste des notifications de l'utilisateur connecté
+        Route::get('/', [
+            HubNotificationController::class,
+            'index'
+        ]);
+
+        // Nombre de notifications non lues
+        Route::get('/unread-count', [
+            HubNotificationController::class,
+            'unreadCount'
+        ]);
+
+        // Marquer toutes les notifications comme lues
+        Route::patch('/read-all', [
+            HubNotificationController::class,
+            'markAllAsRead'
+        ]);
+
+        // Consulter une notification précise
+        Route::get('/{recipientId}', [
+            HubNotificationController::class,
+            'show'
+        ]);
+
+        // Marquer une notification comme lue
+        Route::patch('/{recipientId}/read', [
+            HubNotificationController::class,
+            'markAsRead'
+        ]);
+
+    });
+
+
+    /*
+    |--------------------------------------------------------------------------
     | Cours
     |--------------------------------------------------------------------------
     */
@@ -419,6 +464,38 @@ Route::middleware([
         ]);
 
     });
+
+
+    /*
+|--------------------------------------------------------------------------
+| Appareils et tokens Expo
+|--------------------------------------------------------------------------
+*/
+
+Route::prefix('device-tokens')->group(function () {
+
+    // Enregistrer ou actualiser un appareil
+    Route::post('/', [
+        DeviceTokenController::class,
+        'store'
+    ])->middleware('throttle:10,1');
+
+    // Supprimer un appareil enregistré
+    Route::delete('/{id}', [
+        DeviceTokenController::class,
+        'destroy'
+    ])->middleware('throttle:10,1');
+
+});
+
+Route::prefix('notification-preferences')->group(function () {
+    Route::get('/', [NotificationPreferenceController::class, 'index']);
+
+    Route::put('/', [NotificationPreferenceController::class, 'update'])
+        ->middleware('throttle:30,1');
+});
+
+
 
 
     /*

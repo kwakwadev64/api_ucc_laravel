@@ -8,11 +8,30 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\Gate;
 
+use App\Models\Schedule;
+use App\Observers\ScheduleObserver;
+
 use App\Models\Actualite;
 use App\Observers\ActualiteObserver;
 
+use App\Models\Archive;
+use App\Observers\ArchiveObserver;
+
 use App\Models\Course;
+use App\Observers\CourseObserver;
 use App\Policies\CoursePolicy;
+
+use App\Models\Recours;
+use App\Observers\RecoursObserver;
+
+use App\Models\Tutorial;
+use App\Observers\TutorialObserver;
+
+use App\Models\PhotoFamille;
+use App\Observers\PhotoFamilleObserver;
+
+use App\Models\PromotionRequest;
+use App\Observers\PromotionRequestObserver;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -32,7 +51,28 @@ class AppServiceProvider extends ServiceProvider
         // Observer des actualités
         Actualite::observe(ActualiteObserver::class);
 
-        if ($this->app->environment('production') || config('app.env') === 'production') {
+        // Observer des horaires
+        Schedule::observe(ScheduleObserver::class);
+
+        // Observer des archives
+        Archive::observe(ArchiveObserver::class);
+
+        // Observer des cours
+        Course::observe(CourseObserver::class);
+
+        // Observer des photos de famille
+PhotoFamille::observe(PhotoFamilleObserver::class);
+
+PromotionRequest::observe(PromotionRequestObserver::class);
+
+        // Observer des recours
+        Recours::observe(RecoursObserver::class);
+
+        // Observer des tutoriels
+        Tutorial::observe(TutorialObserver::class);
+
+        // Forcer HTTPS en production
+        if ($this->app->environment('production')) {
             URL::forceScheme('https');
         }
 
@@ -43,13 +83,11 @@ class AppServiceProvider extends ServiceProvider
         */
 
         ResetPassword::createUrlUsing(function (object $notifiable, string $token) {
-
             return 'fsihub:///password-reset?'
                 . http_build_query([
                     'token' => $token,
                     'email' => $notifiable->getEmailForPasswordReset(),
                 ]);
-
         });
 
         /*
@@ -59,7 +97,6 @@ class AppServiceProvider extends ServiceProvider
         */
 
         VerifyEmail::createUrlUsing(function (object $notifiable) {
-
             $verificationUrl = URL::temporarySignedRoute(
                 'verification.verify',
                 now()->addMinutes(60),
@@ -72,7 +109,6 @@ class AppServiceProvider extends ServiceProvider
             return config('app.frontend_url')
                 . '/verify-email?url='
                 . urlencode($verificationUrl);
-
         });
 
         /*
