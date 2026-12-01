@@ -122,6 +122,7 @@ class FacebookAuthController extends Controller
     {
         $validated = $request->validate([
             'registration_token' => ['required', 'string', 'max:128'],
+            'role' => ['sometimes', 'required', 'string', 'in:student'],
 
             'first_name' => ['required', 'string', 'max:100'],
 

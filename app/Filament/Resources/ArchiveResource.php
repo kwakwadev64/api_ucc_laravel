@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources;
 
+use App\Filament\Forms\PrivateDocumentUpload;
 use App\Filament\Resources\ArchiveResource\Pages;
 use App\Models\Archive;
 use App\Models\User;
@@ -117,9 +118,8 @@ class ArchiveResource extends Resource
                     ])
                     ->required(),
 
-                Forms\Components\FileUpload::make('file_path')
+                PrivateDocumentUpload::make('file_path')
                     ->label('Fichier')
-                    ->disk('public')
                     ->directory('archives')
                     ->required()
                     ->acceptedFileTypes([

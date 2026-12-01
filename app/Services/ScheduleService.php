@@ -59,8 +59,12 @@ class ScheduleService
 
                 $path = $file->store(
                     'schedules',
-                    'public'
+                    PrivateDocuments::DISK
                 );
+
+                if (!$path) {
+                    throw new \RuntimeException('Impossible d’enregistrer le fichier.');
+                }
 
                 /*
                 |--------------------------------------------------------------------------
@@ -106,7 +110,7 @@ class ScheduleService
             */
 
             if ($path) {
-                Storage::disk('public')->delete($path);
+                Storage::disk(PrivateDocuments::DISK)->delete($path);
             }
 
             Log::error(
@@ -258,7 +262,7 @@ class ScheduleService
         Schedule $schedule
     ): bool {
         if ($schedule->file_path) {
-            Storage::disk('public')->delete(
+            Storage::disk(PrivateDocuments::DISK)->delete(
                 $schedule->file_path
             );
         }

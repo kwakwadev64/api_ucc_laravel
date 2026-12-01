@@ -7,6 +7,7 @@ use App\Http\Requests\StoreScheduleRequest;
 use App\Http\Requests\UpdateScheduleRequest;
 use App\Http\Resources\ScheduleResource;
 use App\Models\Schedule;
+use App\Services\PrivateDocuments;
 use App\Services\ScheduleService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -195,6 +196,13 @@ class ScheduleController extends Controller
                 'message' => 'Accès refusé.',
             ], 403);
         }
+    }
+
+    public function download(Schedule $schedule)
+    {
+        $this->authorize('view', $schedule);
+
+        return PrivateDocuments::response($schedule->file_path);
     }
 
     /**

@@ -36,10 +36,14 @@ class NewPasswordController extends Controller
             ),
             function ($user) use ($request) {
 
-                $user->forceFill([
-                    'password' => Hash::make($request->string('password')),
-                    'remember_token' => Str::random(60),
-                ])->save();
+                $user->getConnection()->transaction(function () use ($user, $request) {
+                    $user->forceFill([
+                        'password' => Hash::make($request->string('password')),
+                        'remember_token' => Str::random(60),
+                    ])->save();
+
+                    $user->tokens()->delete();
+                });
 
                 event(new PasswordReset($user));
             }

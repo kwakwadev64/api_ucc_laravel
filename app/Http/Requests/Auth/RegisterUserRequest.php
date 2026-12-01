@@ -68,10 +68,10 @@ class RegisterUserRequest extends FormRequest
             ],
 
             'role' => [
+                'sometimes',
                 'required',
                 'string',
-                'in:student,cp,teacher,faculty_admin,super_admin',
-
+                'in:student',
             ],
 
             'faculty_id' => [

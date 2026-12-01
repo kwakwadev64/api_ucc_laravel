@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Models\AcademicCalendar;
 use App\Services\AcademicCalendarService;
+use App\Services\PrivateDocuments;
 use Illuminate\Http\JsonResponse;
 use App\Http\Controllers\Controller;
 
@@ -41,6 +42,11 @@ class AcademicCalendarController extends Controller
         ]);
     }
 
+    public function download(AcademicCalendar $academicCalendar)
+    {
+        return PrivateDocuments::response($academicCalendar->file_path);
+    }
+
     private function formatCalendar(
         AcademicCalendar $calendar
     ): array {
@@ -53,7 +59,7 @@ class AcademicCalendarController extends Controller
             ] : null,
 
             'file_url' => $calendar->file_path
-                ? asset('storage/' . $calendar->file_path)
+                ? route('api.academic-calendars.download', $calendar)
                 : null,
 
             'file_type' => $calendar->file_type,

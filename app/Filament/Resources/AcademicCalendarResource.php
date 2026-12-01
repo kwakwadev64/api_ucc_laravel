@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources;
 
+use App\Filament\Forms\PrivateDocumentUpload;
 use App\Filament\Resources\AcademicCalendarResource\Pages;
 use App\Models\AcademicCalendar;
 use App\Models\User;
@@ -88,9 +89,8 @@ class AcademicCalendarResource extends Resource
                     ->preload()
                     ->required(),
 
-                Forms\Components\FileUpload::make('file_path')
+                PrivateDocumentUpload::make('file_path')
                     ->label('Calendrier académique')
-                    ->disk('public')
                     ->directory('academic-calendars')
                     ->acceptedFileTypes([
                         'application/pdf',

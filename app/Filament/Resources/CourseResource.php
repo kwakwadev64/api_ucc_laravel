@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources;
 
+use App\Filament\Forms\PrivateDocumentUpload;
+use App\Services\PrivateDocuments;
 use App\Filament\Resources\CourseResource\Pages;
 use App\Models\Course;
 use App\Models\User;
@@ -111,11 +113,9 @@ class CourseResource extends Resource
                     ->label('Description')
                     ->columnSpanFull(),
 
-                Forms\Components\FileUpload::make('file_path')
+                PrivateDocumentUpload::make('file_path')
                     ->label('Fichier du cours')
-                    ->disk('public')
                     ->directory('courses')
-                    ->preserveFilenames()
                     ->acceptedFileTypes([
                         'application/pdf',
                         'application/msword',
@@ -176,7 +176,7 @@ class CourseResource extends Resource
                     ->label('Document')
                     ->formatStateUsing(fn ($state) => $state ? 'Ouvrir' : '-')
                     ->url(fn ($record) => $record->file_path
-                        ? asset('storage/' . $record->file_path)
+                        ? PrivateDocuments::panelUrl($record->file_path)
                         : null)
                     ->openUrlInNewTab(),
 

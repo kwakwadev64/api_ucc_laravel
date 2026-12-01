@@ -13,7 +13,7 @@ class AuthController extends Controller
     {
         $request->validate([
             'email' => 'required|email',
-            'password' => 'required',
+            'password' => 'required|string',
         ]);
 
         $user = User::where('email', $request->email)->first();
@@ -29,7 +29,11 @@ class AuthController extends Controller
         }
 
         // Cas 2 : Le mot de passe ne correspond pas
-        if (!Auth::attempt(['email' => $request->email, 'password' => $request->password])) {
+        if (!Auth::attempt([
+            'email' => $request->email,
+            'password' => $request->password,
+            'is_active' => true,
+        ])) {
             return response()->json([
                 'message' => 'Les données fournies sont invalides.',
                 'errors' => [
@@ -39,6 +43,7 @@ class AuthController extends Controller
         }
 
         // Connexion réussie
+        $user = Auth::user();
         $token = $user->createToken('auth_token')->plainTextToken;
 
         return response()->json([

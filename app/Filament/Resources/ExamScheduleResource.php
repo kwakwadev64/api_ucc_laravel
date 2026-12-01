@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources;
 
+use App\Filament\Forms\PrivateDocumentUpload;
 use App\Filament\Resources\ExamScheduleResource\Pages;
 use App\Models\Schedule;
 use App\Models\User;
@@ -115,9 +116,8 @@ class ExamScheduleResource extends Resource
                     ->required()
                     ->maxLength(255),
 
-                Forms\Components\FileUpload::make('file_path')
+                PrivateDocumentUpload::make('file_path')
                     ->label('Fichier horaire examen')
-                    ->disk('public')
                     ->directory('schedules/exams')
                     ->preserveFilenames()
                     ->acceptedFileTypes([

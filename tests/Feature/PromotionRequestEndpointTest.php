@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\AcademicYear;
 use App\Models\PromotionRequest;
 use App\Models\User;
+use App\Services\PrivateDocuments;
 use App\Services\PromotionRequestService;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -30,6 +31,7 @@ class PromotionRequestEndpointTest extends TestCase
     {
         parent::setUp();
         Storage::fake('public');
+        Storage::fake(PrivateDocuments::DISK);
 
         $this->year = AcademicYear::create([
             'name' => '2026-2027', 'start_date' => '2026-09-01',
@@ -103,7 +105,8 @@ class PromotionRequestEndpointTest extends TestCase
             ->assertJsonMissingPath('data.request.proof_file');
         $this->submit()->assertConflict()->assertJsonPath('status', 'pending');
         $this->assertDatabaseCount('promotion_requests', 1);
-        $this->assertCount(1, Storage::disk('public')->allFiles('proofs'));
+        $this->assertCount(1, Storage::disk(PrivateDocuments::DISK)->allFiles('proofs'));
+        $this->assertSame([], Storage::disk('public')->allFiles('proofs'));
     }
 
     #[DataProvider('requestStatuses')]
@@ -121,7 +124,7 @@ class PromotionRequestEndpointTest extends TestCase
             ->assertJsonPath('data.request.admin_comment', 'Décision de test');
         $this->postJson('/api/promotion-requests', [])->assertConflict()->assertJsonPath('status', $status);
         $this->assertDatabaseCount('promotion_requests', 1);
-        $this->assertCount(1, Storage::disk('public')->allFiles('proofs'));
+        $this->assertCount(1, Storage::disk(PrivateDocuments::DISK)->allFiles('proofs'));
     }
 
     #[DataProvider('requestStatuses')]
@@ -207,7 +210,7 @@ class PromotionRequestEndpointTest extends TestCase
             ->assertUnprocessable()->assertJsonValidationErrors(['target_promotion_id', 'proof_file']);
         $this->submit(['target_promotion_id' => $this->student->promotion_id])->assertUnprocessable();
         $this->assertDatabaseCount('promotion_requests', 0);
-        $this->assertSame([], Storage::disk('public')->allFiles('proofs'));
+        $this->assertSame([], Storage::disk(PrivateDocuments::DISK)->allFiles('proofs'));
     }
 
     public function test_simultaneous_submissions_return_a_conflict_and_remove_the_extra_proof(): void
@@ -222,7 +225,7 @@ class PromotionRequestEndpointTest extends TestCase
         $this->submit()->assertCreated();
         $this->submit()->assertConflict();
         $this->assertDatabaseCount('promotion_requests', 1);
-        $this->assertCount(1, Storage::disk('public')->allFiles('proofs'));
+        $this->assertCount(1, Storage::disk(PrivateDocuments::DISK)->allFiles('proofs'));
     }
 
     #[DataProvider('requestStatuses')]

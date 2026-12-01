@@ -7,9 +7,13 @@ return [
         'api/accueil-site',
         'api/public/chatbot/*',
         'api/chatbot/*',
+        'api/courses/*/download',
+        'api/schedules/*/download',
+        'api/archives/*/download',
+        'api/academic-calendars/*/download',
     ],
 
-    'allowed_methods' => ['GET', 'POST', 'OPTIONS'],
+    'allowed_methods' => ['GET', 'HEAD', 'POST', 'OPTIONS'],
 
     'allowed_origins' => [
         'https://fsiucc.com',

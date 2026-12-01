@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources;
 
+use App\Services\PrivateDocuments;
 use App\Filament\Resources\PromotionRequestResource\Pages;
 use App\Models\PromotionRequest;
 use App\Models\User;
@@ -12,7 +13,6 @@ use Filament\Tables;
 use Filament\Tables\Table;
 use Filament\Notifications\Notification;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\DB;
 
 class PromotionRequestResource extends Resource
@@ -86,10 +86,10 @@ class PromotionRequestResource extends Resource
 
                 Tables\Columns\ImageColumn::make('proof_file')
                     ->label('Preuve (Relevé)')
-                    ->disk('public')
-                    ->url(fn (PromotionRequest $record) =>
-                        Storage::disk('public')->url($record->proof_file)
-                    )
+                    ->getStateUsing(fn (PromotionRequest $record) => $record->proof_file
+                        ? PrivateDocuments::panelUrl($record->proof_file)
+                        : null)
+                    ->url(fn ($state) => $state)
                     ->openUrlInNewTab(),
 
                 Tables\Columns\BadgeColumn::make('status')

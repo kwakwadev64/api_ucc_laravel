@@ -27,7 +27,7 @@ class RegisteredUserController extends Controller
             'phone' => $request->phone,
             'matricule' => $request->matricule,
             'password' => $request->password,
-            'role' => $request->role,
+            'role' => 'student',
             'faculty_id' => $request->faculty_id,
             'promotion_id' => $request->promotion_id,
             'profile_photo' => $request->profile_photo,

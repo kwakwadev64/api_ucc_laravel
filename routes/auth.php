@@ -9,6 +9,7 @@ use App\Http\Controllers\Auth\VerifyEmailController;
 use App\Http\Controllers\Auth\ProfileController;
 use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\HomeController;
+use App\Http\Middleware\EnsureAccountIsActive;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -47,6 +48,7 @@ Route::post('/reset-password', [NewPasswordController::class, 'store'])
 
 Route::middleware([
     'auth:sanctum',
+    EnsureAccountIsActive::class,
     'throttle:60,1',
 ])->group(function () {
 

@@ -78,6 +78,12 @@ Lancer les migrations :
 php artisan migrate
 ```
 
+## Migration des documents vers le stockage privé
+
+Pour un déploiement qui contient déjà des documents, sauvegarder le stockage et garder le site en maintenance pendant la bascule. Après installation de cette version et régénération du cache de configuration, lancer depuis le dossier de l’application `php artisan documents:privatize --isolated=1` avant la remise en ligne.
+
+La commande conserve les chemins enregistrés en base et déplace les répertoires de documents et de justificatifs vers `storage/app/private/documents`. Elle peut être relancée après une interruption. En cas de fichiers différents au même chemin, elle conserve les deux exemplaires et signale le conflit. Une fois la migration terminée, actualiser les listes de l’application pour obtenir les nouvelles URL de téléchargement.
+
 Créer le lien storage :
 
 ```bash

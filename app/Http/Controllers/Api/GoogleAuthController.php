@@ -272,6 +272,7 @@ class GoogleAuthController extends Controller
         // 1. Valider les informations envoyées.
         $validated = $request->validate([
             'registration_token' => ['required', 'string', 'max:128'],
+            'role' => ['sometimes', 'required', 'string', 'in:student'],
 
             'identifiant' => ['required', 'string'],
 

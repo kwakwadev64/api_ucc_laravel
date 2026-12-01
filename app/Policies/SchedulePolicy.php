@@ -13,21 +13,14 @@ class SchedulePolicy
      */
     public function view(User $user, Schedule $schedule): bool
     {
-        /*
-         * Les étudiants ne voient que leurs horaires
-         * La vérification détaillée est déjà faite
-         * dans ScheduleService.
-         */
-        if ($user->role === 'student') {
-
-            return $schedule->faculty_id === $user->faculty_id;
+        if ($user->role !== 'student') {
+            return true;
         }
 
-
-        /*
-         * Tous les autres rôles peuvent consulter.
-         */
-        return true;
+        return $schedule->is_active
+            && $schedule->faculty_id === $user->faculty_id
+            && $schedule->academic_year_id === $user->academic_year_id
+            && ($schedule->promotion_id === null || $schedule->promotion_id === $user->promotion_id);
     }
 
 

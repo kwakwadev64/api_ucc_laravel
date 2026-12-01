@@ -2,6 +2,7 @@
 
 namespace App\Providers\Filament;
 
+use App\Http\Controllers\Filament\PrivateDocumentController;
 use App\Http\Middleware\EnsureFilamentTwoFactor;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -16,6 +17,7 @@ use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
+use Illuminate\Support\Facades\Route;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 
 class AdminPanelProvider extends PanelProvider
@@ -79,6 +81,11 @@ class AdminPanelProvider extends PanelProvider
             ->authMiddleware([
                 Authenticate::class,
                 EnsureFilamentTwoFactor::class,
-            ], isPersistent: true);
+            ], isPersistent: true)
+            ->authenticatedRoutes(function (): void {
+                Route::get('/documents/{path}', PrivateDocumentController::class)
+                    ->where('path', '.+')
+                    ->name('documents.show');
+            });
     }
 }

@@ -2,10 +2,13 @@
 
 namespace App\Filament\Pages;
 
-use Filament\Pages\Page;
+use App\Models\User;
 use Filament\Notifications\Notification;
+use Filament\Pages\Page;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class TwoFactorAuthentication extends Page
 {
@@ -52,7 +55,7 @@ class TwoFactorAuthentication extends Page
         $this->isEnabled = !empty($user->google2fa_secret)
             && !empty($user->google2fa_enabled_at);
 
-        if (!$this->isEnabled) {
+        if (!$user->google2fa_secret && !$user->google2fa_enabled_at) {
             $this->prepareSetup();
         }
     }
@@ -91,15 +94,17 @@ class TwoFactorAuthentication extends Page
      */
     public function enableTwoFactor(): void
     {
+        abort_unless(static::canAccess(), 403);
+
         $this->validate([
             'code' => ['required', 'digits:6'],
         ]);
 
         $user = auth()->user();
+        $pendingKey = 'google2fa_pending_' . $user->id;
+        $secret = session()->get($pendingKey);
 
-        $secret = session()->get(
-            'google2fa_pending_' . $user->id
-        );
+        $this->ensureCanEnroll($user);
 
         if (!$secret) {
             $this->prepareSetup();
@@ -113,9 +118,9 @@ class TwoFactorAuthentication extends Page
             return;
         }
 
-        $google2fa = app('pragmarx.google2fa');
+        $this->limitAttempts($user, 'code');
 
-        if (!$google2fa->verifyKey($secret, $this->code, 1)) {
+        if (!app('pragmarx.google2fa')->verifyKey($secret, $this->code, 1)) {
             $this->addError('code', 'Code incorrect. Réessayez.');
 
             return;
@@ -135,20 +140,18 @@ class TwoFactorAuthentication extends Page
             $hashedCodes[] = Hash::make($recoveryCode);
         }
 
-        // Enregistrer définitivement la configuration.
-        $user->google2fa_secret = $secret;
-        $user->google2fa_recovery_codes = $hashedCodes;
-        $user->google2fa_enabled_at = now();
+        $user->getConnection()->transaction(function () use ($user, $secret, $hashedCodes) {
+            $currentUser = User::query()->lockForUpdate()->findOrFail($user->id);
+            $this->ensureCanEnroll($currentUser);
 
-        $user->save();
+            $currentUser->google2fa_secret = $secret;
+            $currentUser->google2fa_recovery_codes = $hashedCodes;
+            $currentUser->google2fa_enabled_at = now();
+            $currentUser->save();
+        });
 
-        // Marquer cette session comme vérifiée.
-        session()->put(
-            'filament_2fa_verified_' . $user->id,
-            true
-        );
-
-        session()->forget('google2fa_pending_' . $user->id);
+        $this->markSessionVerified($user);
+        session()->forget($pendingKey);
 
         // Afficher les codes une seule fois.
         $this->recoveryCodes = $plainCodes;
@@ -168,15 +171,18 @@ class TwoFactorAuthentication extends Page
      */
     public function verifyTwoFactor(): void
     {
+        abort_unless(static::canAccess(), 403);
+
         $this->validate([
             'code' => ['required', 'digits:6'],
         ]);
 
         $user = auth()->user();
+        $this->limitAttempts($user, 'code');
 
         $google2fa = app('pragmarx.google2fa');
 
-        if (!$google2fa->verifyKey(
+        if (!$user->google2fa_enabled_at || !$user->google2fa_secret || !$google2fa->verifyKey(
             $user->google2fa_secret,
             $this->code,
             1
@@ -186,10 +192,7 @@ class TwoFactorAuthentication extends Page
             return;
         }
 
-        session()->put(
-            'filament_2fa_verified_' . $user->id,
-            true
-        );
+        $this->markSessionVerified($user);
 
         $this->redirect(
             route('filament.admin.pages.dashboard')
@@ -201,42 +204,80 @@ class TwoFactorAuthentication extends Page
      */
     public function verifyRecoveryCode(): void
     {
+        abort_unless(static::canAccess(), 403);
+
         $this->validate([
             'recoveryCode' => ['required', 'string', 'min:8', 'max:20'],
         ]);
 
         $user = auth()->user();
+        $this->limitAttempts($user, 'recoveryCode');
 
         $submittedCode = Str::upper(
             str_replace('-', '', trim($this->recoveryCode))
         );
 
-        $codes = $user->google2fa_recovery_codes ?? [];
+        $accepted = $user->getConnection()->transaction(function () use ($user, $submittedCode) {
+            $currentUser = User::query()->lockForUpdate()->findOrFail($user->id);
+            abort_unless($currentUser->is_active && $currentUser->role === 'super_admin', 403);
 
-        foreach ($codes as $index => $hashedCode) {
-            if (Hash::check($submittedCode, $hashedCode)) {
-                // Supprimer le code utilisé.
-                unset($codes[$index]);
-
-                $user->google2fa_recovery_codes = array_values($codes);
-                $user->save();
-
-                session()->put(
-                    'filament_2fa_verified_' . $user->id,
-                    true
-                );
-
-                $this->redirect(
-                    route('filament.admin.pages.dashboard')
-                );
-
-                return;
+            if (!$currentUser->google2fa_enabled_at || !$currentUser->google2fa_secret) {
+                return false;
             }
+
+            $codes = $currentUser->google2fa_recovery_codes ?? [];
+
+            foreach ($codes as $index => $hashedCode) {
+                if (Hash::check($submittedCode, $hashedCode)) {
+                    unset($codes[$index]);
+                    $currentUser->google2fa_recovery_codes = array_values($codes);
+                    $currentUser->save();
+
+                    return true;
+                }
+            }
+
+            return false;
+        });
+
+        if ($accepted) {
+            $this->markSessionVerified($user);
+            $this->redirect(route('filament.admin.pages.dashboard'));
+
+            return;
         }
 
         $this->addError(
             'recoveryCode',
             'Code de récupération invalide ou déjà utilisé.'
         );
+    }
+
+    protected function ensureCanEnroll(User $user): void
+    {
+        abort_unless($user->is_active && $user->role === 'super_admin', 403);
+
+        if ($user->google2fa_secret || $user->google2fa_enabled_at) {
+            throw ValidationException::withMessages([
+                'code' => 'Utilisez votre authentification à deux facteurs déjà configurée.',
+            ]);
+        }
+    }
+
+    protected function limitAttempts(User $user, string $field): void
+    {
+        $key = 'filament-2fa:' . $user->id;
+
+        if (RateLimiter::hit($key, 300) > 5) {
+            throw ValidationException::withMessages([
+                $field => 'Trop de tentatives. Réessayez dans ' . RateLimiter::availableIn($key) . ' secondes.',
+            ]);
+        }
+    }
+
+    protected function markSessionVerified(User $user): void
+    {
+        RateLimiter::clear('filament-2fa:' . $user->id);
+        session()->put('filament_2fa_verified_' . $user->id, true);
     }
 }

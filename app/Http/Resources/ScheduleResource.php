@@ -36,7 +36,7 @@ class ScheduleResource extends JsonResource
             ],
 
             'file_url' => $this->file_path
-                ? asset('storage/' . $this->file_path)
+                ? route('api.schedules.download', $this->resource)
                 : null,
 
             'file_type' => $this->file_type,

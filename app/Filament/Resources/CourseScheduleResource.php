@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources;
 
+use App\Filament\Forms\PrivateDocumentUpload;
 use App\Filament\Resources\CourseScheduleResource\Pages;
 use App\Models\Schedule;
 use App\Models\User;
@@ -114,9 +115,8 @@ class CourseScheduleResource extends Resource
                     ->default('Horaire des cours')
                     ->required(),
 
-                Forms\Components\FileUpload::make('file_path')
+                PrivateDocumentUpload::make('file_path')
                     ->label('Fichier horaire')
-                    ->disk('public')
                     ->directory('schedules/courses')
                     ->preserveFilenames()
                     ->acceptedFileTypes([

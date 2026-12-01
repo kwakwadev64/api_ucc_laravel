@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Models\Archive;
 use App\Services\ArchiveService;
+use App\Services\PrivateDocuments;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
@@ -54,6 +55,11 @@ class ArchiveController extends Controller
         ]);
     }
 
+    public function download(Archive $archive)
+    {
+        return PrivateDocuments::response($archive->file_path);
+    }
+
     /**
      * Formater une archive pour l'API.
      */
@@ -84,9 +90,7 @@ class ArchiveController extends Controller
             ],
 
             'file_url' => $archive->file_path
-                ? asset(
-                    'storage/' . $archive->file_path
-                )
+                ? route('api.archives.download', $archive)
                 : null,
 
             'file_type' => $archive->file_type,

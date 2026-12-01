@@ -7,6 +7,7 @@ use App\Models\Course;
 use App\Models\User;
 use App\Http\Requests\StoreCourseRequest;
 use App\Http\Requests\UpdateCourseRequest;
+use App\Services\PrivateDocuments;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
@@ -64,7 +65,7 @@ class CourseController extends Controller
         }
 
         return response()->json(
-            $query->latest()->paginate(15)
+            $query->latest()->paginate(15)->through($this->formatCourse(...))
         );
     }
 
@@ -76,11 +77,11 @@ class CourseController extends Controller
         $this->authorize('view', $course);
 
         return response()->json(
-            $course->load([
+            $this->formatCourse($course->load([
                 'teacher',
                 'promotion',
                 'academicYear',
-            ])
+            ]))
         );
     }
 
@@ -102,7 +103,7 @@ class CourseController extends Controller
 
             $file = $request->file('file');
 
-            $filePath = $file->store('courses', 'public');
+            $filePath = $file->store('courses', PrivateDocuments::DISK);
 
             if (!$filePath) {
                 return response()->json([
@@ -132,7 +133,7 @@ class CourseController extends Controller
 
             // Nettoyer le fichier si la création échoue.
             if ($filePath) {
-                Storage::disk('public')->delete($filePath);
+                Storage::disk(PrivateDocuments::DISK)->delete($filePath);
             }
 
             throw $e;
@@ -140,11 +141,11 @@ class CourseController extends Controller
 
         return response()->json([
             'message' => 'Cours créé avec succès.',
-            'course' => $course->load([
+            'course' => $this->formatCourse($course->load([
                 'teacher',
                 'promotion',
                 'academicYear',
-            ]),
+            ])),
         ], 201);
     }
 
@@ -172,7 +173,7 @@ class CourseController extends Controller
 
             $file = $request->file('file');
 
-            $newFilePath = $file->store('courses', 'public');
+            $newFilePath = $file->store('courses', PrivateDocuments::DISK);
 
             if (!$newFilePath) {
                 return response()->json([
@@ -190,7 +191,7 @@ class CourseController extends Controller
 
             // Nettoyer le nouveau fichier si la modification échoue.
             if ($newFilePath) {
-                Storage::disk('public')->delete($newFilePath);
+                Storage::disk(PrivateDocuments::DISK)->delete($newFilePath);
             }
 
             throw $e;
@@ -205,16 +206,16 @@ class CourseController extends Controller
             $oldFilePath &&
             $oldFilePath !== $newFilePath
         ) {
-            Storage::disk('public')->delete($oldFilePath);
+            Storage::disk(PrivateDocuments::DISK)->delete($oldFilePath);
         }
 
         return response()->json([
             'message' => 'Cours modifié avec succès.',
-            'course' => $course->fresh()->load([
+            'course' => $this->formatCourse($course->fresh()->load([
                 'teacher',
                 'promotion',
                 'academicYear',
-            ]),
+            ])),
         ]);
     }
 
@@ -231,7 +232,7 @@ class CourseController extends Controller
 
         // Supprimer le fichier après la suppression du cours.
         if ($filePath) {
-            Storage::disk('public')->delete($filePath);
+            Storage::disk(PrivateDocuments::DISK)->delete($filePath);
         }
 
         return response()->json([
@@ -246,17 +247,13 @@ class CourseController extends Controller
     {
         $this->authorize('view', $course);
 
-        if (
-            !$course->file_path ||
-            !Storage::disk('public')->exists($course->file_path)
-        ) {
-            return response()->json([
-                'message' => 'Fichier introuvable.',
-            ], 404);
-        }
+        return PrivateDocuments::response($course->file_path);
+    }
 
-        return Storage::disk('public')->download(
-            $course->file_path
-        );
+    private function formatCourse(Course $course): array
+    {
+        return $course->makeHidden('file_path')->toArray() + [
+            'file_url' => $course->file_path ? route('api.courses.download', $course) : null,
+        ];
     }
 }

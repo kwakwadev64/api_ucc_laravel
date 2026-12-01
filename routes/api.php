@@ -29,6 +29,7 @@ use App\Http\Controllers\Api\FacebookAuthController;
 use App\Http\Controllers\Api\AppVersionController;
 use App\Http\Controllers\Api\DeviceTokenController;
 use App\Http\Controllers\Api\NotificationPreferenceController;
+use App\Http\Middleware\EnsureAccountIsActive;
 
 /*
 |--------------------------------------------------------------------------
@@ -131,6 +132,7 @@ Route::middleware('throttle:60,1')->group(function () {
 
 Route::middleware([
     'auth:sanctum',
+    EnsureAccountIsActive::class,
     'throttle:60,1',
 ])->group(function () {
 
@@ -205,6 +207,7 @@ Route::post('/public/chatbot/message', [
 
 Route::middleware([
     'auth:sanctum',
+    EnsureAccountIsActive::class,
     'throttle:120,1',
 ])->group(function () {
 
@@ -301,7 +304,7 @@ Route::middleware([
     Route::get('/courses/{course}/download', [
         CourseController::class,
         'download'
-    ])->middleware('throttle:30,1');
+    ])->middleware('throttle:30,1')->name('api.courses.download');
 
 
     /*
@@ -357,6 +360,11 @@ Route::middleware([
         'show'
     ]);
 
+    Route::get('/schedules/{schedule}/download', [
+        ScheduleController::class,
+        'download'
+    ])->middleware('throttle:30,1')->name('api.schedules.download');
+
     Route::put('/schedules/{schedule}', [
         ScheduleController::class,
         'update'
@@ -385,6 +393,11 @@ Route::middleware([
             ArchiveController::class,
             'show'
         ]);
+
+        Route::get('/{archive}/download', [
+            ArchiveController::class,
+            'download'
+        ])->middleware('throttle:30,1')->name('api.archives.download');
 
     });
 
@@ -462,6 +475,11 @@ Route::middleware([
             AcademicCalendarController::class,
             'show'
         ]);
+
+        Route::get('/{academicCalendar}/download', [
+            AcademicCalendarController::class,
+            'download'
+        ])->middleware('throttle:30,1')->name('api.academic-calendars.download');
 
     });
 

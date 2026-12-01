@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\PromotionRequestStatusResource;
 use App\Models\AcademicYear;
 use App\Models\PromotionRequest;
+use App\Services\PrivateDocuments;
 use App\Services\PromotionRequestService;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
@@ -63,7 +64,8 @@ class PromotionRequestController extends Controller
             ], 422);
         }
 
-        $path = $request->file('proof_file')->store('proofs', 'public');
+        $path = $request->file('proof_file')->store('proofs', PrivateDocuments::DISK);
+        abort_unless($path, 500, 'Impossible d’enregistrer le justificatif.');
 
         try {
             $promotionRequest = DB::transaction(function () use ($user, $academicYear, $validated, $path) {
@@ -77,7 +79,7 @@ class PromotionRequestController extends Controller
                 ]);
             });
         } catch (QueryException $exception) {
-            Storage::disk('public')->delete($path);
+            Storage::disk(PrivateDocuments::DISK)->delete($path);
 
             // La contrainte unique couvre aussi deux envois simultanés.
             $existingRequest = $this->promotionRequests->findForYear($user, $academicYear);
