@@ -26,7 +26,42 @@
                     <x-filament::button
                         color="gray"
                         icon="heroicon-o-clipboard-document"
-                        x-on:click="navigator.clipboard.writeText(@js($recoveryCodes).join('\n'))"
+                        x-on:click="
+                            (async () => {
+                                const text = @js(implode("\n", $recoveryCodes));
+
+                                try {
+                                    if (navigator.clipboard && window.isSecureContext) {
+                                        await navigator.clipboard.writeText(text);
+                                    } else {
+                                        const textarea = document.createElement('textarea');
+
+                                        textarea.value = text;
+                                        textarea.style.position = 'fixed';
+                                        textarea.style.left = '-9999px';
+
+                                        document.body.appendChild(textarea);
+                                        textarea.focus();
+                                        textarea.select();
+
+                                        const copied = document.execCommand('copy');
+
+                                        textarea.remove();
+
+                                        if (!copied) {
+                                            throw new Error('Échec de la copie');
+                                        }
+                                    }
+
+                                    alert('Les 10 codes de récupération ont été copiés.');
+                                } catch (error) {
+                                    window.prompt(
+                                        'Copiez manuellement vos codes de récupération :',
+                                        text
+                                    );
+                                }
+                            })()
+                        "
                     >
                         Copier les codes
                     </x-filament::button>
