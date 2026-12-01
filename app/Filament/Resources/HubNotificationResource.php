@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources;
 
+use App\Filament\Pages\SendHubNotification;
 use App\Filament\Resources\HubNotificationResource\Pages;
 use App\Models\HubNotification;
 use App\Models\User;
@@ -25,6 +26,12 @@ class HubNotificationResource extends Resource
 
     protected static ?string $pluralModelLabel = 'Notifications';
 
+    protected static ?string $navigationGroup = 'Notifications';
+
+    protected static ?int $navigationSort = 1;
+
+    protected static ?string $recordTitleAttribute = 'title';
+
     public const CATEGORIES = [
         'general' => 'Général',
         'actualites' => 'Actualités',
@@ -34,6 +41,13 @@ class HubNotificationResource extends Resource
         'cours' => 'Cours',
         'recours' => 'Recours',
         'personnel' => 'Personnel',
+    ];
+
+    public const AUDIENCES = [
+        'individual' => 'Utilisateurs sélectionnés',
+        'promotion' => 'Une ou plusieurs promotions',
+        'faculty' => 'Une faculté',
+        'general' => 'Tous les étudiants actifs',
     ];
 
     /*
@@ -95,12 +109,13 @@ class HubNotificationResource extends Resource
             Forms\Components\TextInput::make('title')
                 ->label('Titre')
                 ->required()
-                ->maxLength(120),
+                ->maxLength(150),
 
             Forms\Components\Textarea::make('body')
                 ->label('Description')
+                ->required()
                 ->rows(4)
-                ->maxLength(500),
+                ->maxLength(5000),
 
             Forms\Components\Select::make('category')
                 ->label('Catégorie')
@@ -115,6 +130,7 @@ class HubNotificationResource extends Resource
             // Informatif : les destinataires sont déjà créés à l'envoi.
             Forms\Components\TextInput::make('audience_type')
                 ->label('Destinataires')
+                ->formatStateUsing(fn (?string $state) => self::AUDIENCES[$state] ?? $state)
                 ->disabled()
                 ->dehydrated(false),
 
@@ -160,10 +176,18 @@ class HubNotificationResource extends Resource
 
                 Tables\Columns\TextColumn::make('read_count')
                     ->label('Lues')
+                    ->badge()
+                    ->color(fn (Model $record) => $record->recipients_count > 0
+                        && $record->read_count >= $record->recipients_count
+                            ? 'success'
+                            : 'gray')
                     ->sortable(),
 
-                Tables\Columns\TextColumn::make('creator.last_name')
+                Tables\Columns\TextColumn::make('creator_name')
                     ->label('Envoyée par')
+                    ->getStateUsing(fn (Model $record) => trim(
+                        ($record->creator?->first_name ?? '').' '.($record->creator?->last_name ?? '')
+                    ) ?: '—')
                     ->toggleable(isToggledHiddenByDefault: true),
 
                 Tables\Columns\TextColumn::make('expires_at')
@@ -199,6 +223,15 @@ class HubNotificationResource extends Resource
                         ->visible(fn () => static::canDeleteAny()),
                 ]),
 
+            ])
+            ->emptyStateHeading('Aucune notification envoyée')
+            ->emptyStateDescription('Les notifications que vous enverrez apparaîtront ici.')
+            ->emptyStateActions([
+                Tables\Actions\Action::make('send')
+                    ->label('Nouvelle notification')
+                    ->icon('heroicon-o-paper-airplane')
+                    ->url(fn () => SendHubNotification::getUrl())
+                    ->visible(fn () => static::isSuperAdmin()),
             ]);
     }
 

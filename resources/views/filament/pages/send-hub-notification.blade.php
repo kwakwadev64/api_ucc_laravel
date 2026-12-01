@@ -12,6 +12,16 @@
 <x-filament-panels::page>
     <div class="space-y-6">
 
+        <div>
+            <x-filament::link
+                :href="\App\Filament\Resources\HubNotificationResource::getUrl('index')"
+                icon="heroicon-o-arrow-left"
+                size="sm"
+            >
+                Retour aux notifications envoyées
+            </x-filament::link>
+        </div>
+
         <div class="rounded-xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-700 dark:bg-gray-900">
             <div class="mb-6">
                 <h2 class="text-lg font-bold text-gray-900 dark:text-white">

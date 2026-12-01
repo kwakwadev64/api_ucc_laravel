@@ -2,22 +2,22 @@
 
 namespace App\Filament\Pages;
 
-use App\Models\User;
+use App\Filament\Resources\HubNotificationResource;
+use App\Models\AcademicYear;
 use App\Models\Faculty;
 use App\Models\Promotion;
-use App\Models\AcademicYear;
+use App\Models\User;
 use App\Services\NotificationService;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Concerns\InteractsWithForms;
+use Filament\Forms\Contracts\HasForms;
 use Filament\Forms\Form;
 use Filament\Forms\Get;
-use Filament\Pages\Page;
-use Filament\Forms\Contracts\HasForms;
-use Filament\Forms\Components\Select;
-use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\Textarea;
-use Filament\Forms\Components\Placeholder;
-use Filament\Forms\Concerns\InteractsWithForms;
 use Filament\Notifications\Notification;
-use Illuminate\Support\HtmlString;
+use Filament\Pages\Page;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Throwable;
 
@@ -31,28 +31,19 @@ class SendHubNotification extends Page implements HasForms
 
     protected static ?string $title = 'Envoyer une notification';
 
-    protected static ?string $navigationGroup = 'Communication';
+    protected static ?string $navigationGroup = 'Notifications';
 
-    protected static ?int $navigationSort = 1;
+    protected static ?int $navigationSort = 2;
+
+    // Accessible via le bouton « Nouvelle notification » de la liste.
+    protected static bool $shouldRegisterNavigation = false;
 
     protected static string $view = 'filament.pages.send-hub-notification';
 
     public ?array $data = [];
 
     /**
-     * Vérifie que l'utilisateur est un super administrateur actif.
-     */
-    protected function isSuperAdmin(): bool
-    {
-        $user = auth()->user();
-
-        return $user instanceof User
-            && $user->role === 'super_admin'
-            && $user->is_active === true;
-    }
-
-    /**
-     * Sécurise l'accès à la page.
+     * Sécurise l'accès à la page : super administrateur actif uniquement.
      */
     public static function canAccess(): bool
     {
@@ -65,12 +56,23 @@ class SendHubNotification extends Page implements HasForms
 
     public function mount(): void
     {
-        abort_unless($this->isSuperAdmin(), 403);
+        abort_unless(static::canAccess(), 403);
 
-        $this->form->fill([
+        $this->form->fill($this->defaultState());
+    }
+
+    protected function defaultState(): array
+    {
+        return [
             'category' => 'general',
             'audience_type' => 'general',
-        ]);
+        ];
+    }
+
+    protected static function userLabel(User $user): string
+    {
+        return trim($user->first_name . ' ' . $user->last_name)
+            . ' (' . $user->email . ')';
     }
 
     /**
@@ -123,22 +125,36 @@ class SendHubNotification extends Page implements HasForms
                     ->label('Sélectionner les utilisateurs')
                     ->multiple()
                     ->searchable()
-                    ->options(fn () => User::query()
+                    ->getSearchResultsUsing(fn (string $search): array => User::query()
                         ->where('role', 'student')
                         ->where('is_active', true)
+                        ->where(function ($query) use ($search) {
+                            $query->where('first_name', 'like', "%{$search}%")
+                                ->orWhere('last_name', 'like', "%{$search}%")
+                                ->orWhere('email', 'like', "%{$search}%");
+                        })
                         ->orderBy('first_name')
+                        ->limit(50)
                         ->get()
-                        ->mapWithKeys(fn ($user) => [
-                            $user->id => trim(
-                                $user->first_name . ' ' . $user->last_name
-                            ) . ' (' . $user->email . ')',
-                        ]))
-                    ->visible(fn (Get $get) =>
-                        $get('audience_type') === 'individual'
-                    )
-                    ->required(fn (Get $get) =>
-                        $get('audience_type') === 'individual'
-                    ),
+                        ->mapWithKeys(fn (User $user) => [
+                            $user->id => static::userLabel($user),
+                        ])
+                        ->all())
+                    ->getOptionLabelsUsing(fn (array $values): array => User::query()
+                        ->whereIn('id', $values)
+                        ->get()
+                        ->mapWithKeys(fn (User $user) => [
+                            $user->id => static::userLabel($user),
+                        ])
+                        ->all())
+                    // Chaque id reçu doit être un étudiant actif existant.
+                    ->nestedRecursiveRules([
+                        Rule::exists('users', 'id')
+                            ->where('role', 'student')
+                            ->where('is_active', true),
+                    ])
+                    ->visible(fn (Get $get) => $get('audience_type') === 'individual')
+                    ->required(fn (Get $get) => $get('audience_type') === 'individual'),
 
                 Select::make('promotion_ids')
                     ->label('Sélectionner les promotions')
@@ -148,12 +164,8 @@ class SendHubNotification extends Page implements HasForms
                         ->where('is_active', true)
                         ->orderBy('name')
                         ->pluck('name', 'id'))
-                    ->visible(fn (Get $get) =>
-                        $get('audience_type') === 'promotion'
-                    )
-                    ->required(fn (Get $get) =>
-                        $get('audience_type') === 'promotion'
-                    ),
+                    ->visible(fn (Get $get) => $get('audience_type') === 'promotion')
+                    ->required(fn (Get $get) => $get('audience_type') === 'promotion'),
 
                 Select::make('faculty_id')
                     ->label('Sélectionner la faculté')
@@ -161,12 +173,8 @@ class SendHubNotification extends Page implements HasForms
                     ->options(fn () => Faculty::query()
                         ->orderBy('name')
                         ->pluck('name', 'id'))
-                    ->visible(fn (Get $get) =>
-                        $get('audience_type') === 'faculty'
-                    )
-                    ->required(fn (Get $get) =>
-                        $get('audience_type') === 'faculty'
-                    ),
+                    ->visible(fn (Get $get) => $get('audience_type') === 'faculty')
+                    ->required(fn (Get $get) => $get('audience_type') === 'faculty'),
 
                 Select::make('academic_year_id')
                     ->label('Filtrer par année académique (facultatif)')
@@ -185,7 +193,7 @@ class SendHubNotification extends Page implements HasForms
      */
     public function send(): void
     {
-        abort_unless($this->isSuperAdmin(), 403);
+        abort_unless(static::canAccess(), 403);
 
         try {
             $data = $this->form->getState();
@@ -201,14 +209,9 @@ class SendHubNotification extends Page implements HasForms
                 ->success()
                 ->send();
 
-            $this->form->fill([
-                'category' => 'general',
-                'audience_type' => 'general',
-            ]);
-
+            $this->redirect(HubNotificationResource::getUrl('index'));
         } catch (ValidationException $exception) {
             throw $exception;
-
         } catch (Throwable $exception) {
             report($exception);
 
