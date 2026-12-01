@@ -8,7 +8,44 @@
                     Codes de récupération
                 </x-slot>
 
-                <div class="space-y-4">
+                <div
+                    class="space-y-4"
+                    x-data="{
+                        codes: @js(array_values($recoveryCodes)),
+
+                        async copy() {
+                            const text = this.codes.join('\n');
+
+                            try {
+                                if (navigator.clipboard && window.isSecureContext) {
+                                    await navigator.clipboard.writeText(text);
+                                } else {
+                                    const textarea = document.createElement('textarea');
+
+                                    textarea.value = text;
+                                    textarea.style.position = 'fixed';
+                                    textarea.style.left = '-9999px';
+
+                                    document.body.appendChild(textarea);
+                                    textarea.focus();
+                                    textarea.select();
+
+                                    const copied = document.execCommand('copy');
+
+                                    textarea.remove();
+
+                                    if (! copied) {
+                                        throw new Error('Échec de la copie');
+                                    }
+                                }
+
+                                alert('Les 10 codes de récupération ont été copiés.');
+                            } catch (error) {
+                                window.prompt('Copiez manuellement vos codes de récupération :', text);
+                            }
+                        },
+                    }"
+                >
                     <p class="text-sm text-gray-600 dark:text-gray-300">
                         Conservez ces 10 codes dans un endroit sûr.
                         Chaque code ne peut être utilisé qu'une seule fois.
@@ -24,44 +61,10 @@
                     </div>
 
                     <x-filament::button
+                        type="button"
                         color="gray"
                         icon="heroicon-o-clipboard-document"
-                        x-on:click="
-                            (async () => {
-                                const text = @js(implode("\n", $recoveryCodes));
-
-                                try {
-                                    if (navigator.clipboard && window.isSecureContext) {
-                                        await navigator.clipboard.writeText(text);
-                                    } else {
-                                        const textarea = document.createElement('textarea');
-
-                                        textarea.value = text;
-                                        textarea.style.position = 'fixed';
-                                        textarea.style.left = '-9999px';
-
-                                        document.body.appendChild(textarea);
-                                        textarea.focus();
-                                        textarea.select();
-
-                                        const copied = document.execCommand('copy');
-
-                                        textarea.remove();
-
-                                        if (!copied) {
-                                            throw new Error('Échec de la copie');
-                                        }
-                                    }
-
-                                    alert('Les 10 codes de récupération ont été copiés.');
-                                } catch (error) {
-                                    window.prompt(
-                                        'Copiez manuellement vos codes de récupération :',
-                                        text
-                                    );
-                                }
-                            })()
-                        "
+                        x-on:click="copy()"
                     >
                         Copier les codes
                     </x-filament::button>
