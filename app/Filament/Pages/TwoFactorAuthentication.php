@@ -2,12 +2,12 @@
 
 namespace App\Filament\Pages;
 
-use Filament\Pages\Page;
+use Filament\Pages\SimplePage;
 use Filament\Notifications\Notification;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
-class TwoFactorAuthentication extends Page
+class TwoFactorAuthentication extends SimplePage
 {
     protected static ?string $navigationIcon = 'heroicon-o-shield-check';
 
