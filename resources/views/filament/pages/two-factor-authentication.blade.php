@@ -26,18 +26,14 @@
                     <x-filament::button
                         color="gray"
                         icon="heroicon-o-clipboard-document"
-                        x-on:click="
-                            navigator.clipboard.writeText(
-                                @js(implode("\n", $recoveryCodes))
-                            )
-                        "
+                        x-on:click="navigator.clipboard.writeText(@js($recoveryCodes).join('\n'))"
                     >
                         Copier les codes
                     </x-filament::button>
                 </div>
             </x-filament::section>
 
-        @elseif (!$isEnabled)
+        @elseif (! $isEnabled)
 
             <x-filament::section>
                 <x-slot name="heading">
@@ -78,7 +74,9 @@
                         </x-filament::input.wrapper>
 
                         @error('code')
-                            <p class="text-sm text-danger-600">{{ $message }}</p>
+                            <p class="text-sm text-danger-600">
+                                {{ $message }}
+                            </p>
                         @enderror
 
                         <x-filament::button type="submit" class="w-full">
@@ -86,7 +84,6 @@
                         </x-filament::button>
 
                     </form>
-
                 </div>
             </x-filament::section>
 
@@ -118,7 +115,9 @@
                         </x-filament::input.wrapper>
 
                         @error('code')
-                            <p class="text-sm text-danger-600">{{ $message }}</p>
+                            <p class="text-sm text-danger-600">
+                                {{ $message }}
+                            </p>
                         @enderror
 
                         <x-filament::button type="submit" class="w-full">
@@ -144,7 +143,9 @@
                             </x-filament::input.wrapper>
 
                             @error('recoveryCode')
-                                <p class="text-sm text-danger-600">{{ $message }}</p>
+                                <p class="text-sm text-danger-600">
+                                    {{ $message }}
+                                </p>
                             @enderror
 
                             <x-filament::button type="submit" color="gray">
