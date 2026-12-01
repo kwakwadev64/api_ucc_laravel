@@ -43,22 +43,29 @@ class User extends Authenticatable implements FilamentUser, HasName
      * Les champs cachés dans les réponses JSON
      */
     protected $hidden = [
-        'password',
-        'remember_token',
-    ];
+    'password',
+    'remember_token',
+    'google2fa_secret',
+    'google2fa_recovery_codes',
+];
 
 
     /**
      * Conversion des types
      */
-    protected function casts(): array
-    {
-        return [
-            'email_verified_at' => 'datetime',
-            'password' => 'hashed',
-            'is_active' => 'boolean',
-        ];
-    }
+   protected function casts(): array
+{
+    return [
+        'email_verified_at' => 'datetime',
+        'password' => 'hashed',
+        'is_active' => 'boolean',
+
+        // Sécurité Google Authenticator
+        'google2fa_secret' => 'encrypted',
+        'google2fa_recovery_codes' => 'array',
+        'google2fa_enabled_at' => 'datetime',
+    ];
+}
 
 
     /**

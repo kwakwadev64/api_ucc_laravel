@@ -2,6 +2,7 @@
 
 namespace App\Providers\Filament;
 
+use App\Http\Middleware\EnsureFilamentTwoFactor;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -24,8 +25,8 @@ class AdminPanelProvider extends PanelProvider
         return $panel
             ->default()
             ->id('admin')
-            ->path('ucc-control-panel-7x9')
-            ->loginRouteSlug('access-gateway-83k')
+            ->path('fc-b8239c_5239-06f1_1ac4-5244_f9c9-e765')
+            ->loginRouteSlug('11-13a6ea_f62c-fc32_4315-5a38_322c-d793')
             ->brandName('FSI Hub')
             ->favicon(asset('favicon.png'))
             ->login()
@@ -77,6 +78,7 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->authMiddleware([
                 Authenticate::class,
-            ]);
+                EnsureFilamentTwoFactor::class,
+            ], isPersistent: true);
     }
 }
