@@ -37,7 +37,7 @@ use App\Http\Middleware\EnsureAccountIsActive;
 |--------------------------------------------------------------------------
 */
 
-require __DIR__ . '/auth.php';
+Route::name('api.')->group(__DIR__ . '/auth.php');
 
 
 /*
