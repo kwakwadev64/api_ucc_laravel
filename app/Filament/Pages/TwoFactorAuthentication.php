@@ -2,13 +2,16 @@
 
 namespace App\Filament\Pages;
 
-use Filament\Pages\SimplePage;
+use Filament\Pages\Page;
 use Filament\Notifications\Notification;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
-class TwoFactorAuthentication extends SimplePage
+class TwoFactorAuthentication extends Page
 {
+    // Utiliser le layout simple pour masquer la sidebar du panel.
+    protected static string $layout = 'filament-panels::components.layout.simple';
+
     protected static ?string $navigationIcon = 'heroicon-o-shield-check';
 
     protected static ?string $title = 'Authentification à deux facteurs';
@@ -212,7 +215,6 @@ class TwoFactorAuthentication extends SimplePage
 
         foreach ($codes as $index => $hashedCode) {
             if (Hash::check($submittedCode, $hashedCode)) {
-
                 // Supprimer le code utilisé.
                 unset($codes[$index]);
 
