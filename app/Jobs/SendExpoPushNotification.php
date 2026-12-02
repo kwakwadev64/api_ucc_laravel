@@ -82,11 +82,15 @@ class SendExpoPushNotification implements ShouldQueue
 
         $successCount = 0;
         $errors = [];
+        $data = (object) [
+            ...($notification->data ?? []),
+            'recipient_id' => $recipient->id,
+        ];
 
         // Expo accepte jusqu'à 100 messages par requête.
         foreach ($devices->chunk(100) as $chunk) {
 
-            $messages = $chunk->map(function ($device) use ($notification) {
+            $messages = $chunk->map(function ($device) use ($notification, $data) {
                 return [
                     'to' => $device->expo_push_token,
                     'title' => $notification->title,
@@ -94,7 +98,7 @@ class SendExpoPushNotification implements ShouldQueue
                     'sound' => 'default',
                     'priority' => 'high',
                     'channelId' => 'default',
-                    'data' => $notification->data ?? [],
+                    'data' => $data,
                 ];
             })->values()->all();
 
