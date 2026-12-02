@@ -7,6 +7,8 @@ use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\Gate;
+use App\Models\User;
+use Laravel\Pulse\Facades\Pulse;
 
 use App\Models\Schedule;
 use App\Observers\ScheduleObserver;
@@ -68,6 +70,21 @@ PromotionRequest::observe(PromotionRequestObserver::class);
         // Observer des recours
         Recours::observe(RecoursObserver::class);
 
+
+        // Seul un super administrateur actif peut ouvrir /pulse
+        // (même règle que canAccessPanel() dans le modèle User)
+        Gate::define('viewPulse', function (User $user) {
+            return $user->role === 'super_admin'
+                && $user->is_active === true;
+        });
+
+        // Ton modèle n'a pas de colonne "name" : on indique à Pulse
+        // comment afficher les utilisateurs dans ses cartes
+        Pulse::user(fn ($user) => [
+            'name'   => $user->getFilamentName(),
+            'extra'  => $user->email,
+            'avatar' => null,
+        ]);
         // Observer des tutoriels
         Tutorial::observe(TutorialObserver::class);
 
