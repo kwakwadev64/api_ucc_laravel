@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\PrivateDocuments;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 
@@ -90,6 +91,17 @@ class Schedule extends Model
     public function academicYear()
     {
         return $this->belongsTo(AcademicYear::class);
+    }
+
+    public function documentPath(): ?string
+    {
+        $subdirectory = match ($this->type) {
+            self::TYPE_COURSE => 'courses',
+            self::TYPE_EXAM => 'exams',
+            default => null,
+        };
+
+        return PrivateDocuments::locate($this->file_path, 'schedules', $subdirectory);
     }
 
     /**

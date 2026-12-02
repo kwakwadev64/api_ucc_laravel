@@ -57,7 +57,7 @@ class ArchiveController extends Controller
 
     public function download(Archive $archive)
     {
-        return PrivateDocuments::response($archive->file_path);
+        return PrivateDocuments::response($archive->documentPath());
     }
 
     /**
@@ -89,7 +89,7 @@ class ArchiveController extends Controller
                 ),
             ],
 
-            'file_url' => $archive->file_path
+            'file_url' => $archive->documentPath()
                 ? route('api.archives.download', $archive)
                 : null,
 

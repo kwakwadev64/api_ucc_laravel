@@ -261,9 +261,9 @@ class ScheduleService
     public function delete(
         Schedule $schedule
     ): bool {
-        if ($schedule->file_path) {
+        if ($path = $schedule->documentPath()) {
             Storage::disk(PrivateDocuments::DISK)->delete(
-                $schedule->file_path
+                $path
             );
         }
 

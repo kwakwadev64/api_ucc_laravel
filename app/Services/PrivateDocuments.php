@@ -27,6 +27,31 @@ class PrivateDocuments
         return route('filament.admin.documents.show', ['path' => $path]);
     }
 
+    public static function locate(?string $path, string $directory, ?string $legacySubdirectory = null): ?string
+    {
+        if (!$path) {
+            return null;
+        }
+
+        $candidates = [$path];
+        if (!str_contains($path, '/')) {
+            $candidates = [$directory.'/'.$path];
+            if ($legacySubdirectory !== null) {
+                $candidates[] = $directory.'/'.$legacySubdirectory.'/'.$path;
+            }
+        }
+
+        $disk = Storage::disk(self::DISK);
+        $matches = array_values(array_filter($candidates, fn (string $candidate): bool =>
+            str_starts_with($candidate, $directory.'/')
+            && self::contains($candidate)
+            && $disk->fileExists($candidate)
+            && is_readable($disk->path($candidate))
+        ));
+
+        return count($matches) === 1 ? $matches[0] : null;
+    }
+
     public static function response(?string $path, bool $preview = false): StreamedResponse
     {
         $disk = Storage::disk(self::DISK);

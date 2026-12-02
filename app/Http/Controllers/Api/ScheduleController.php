@@ -202,7 +202,7 @@ class ScheduleController extends Controller
     {
         $this->authorize('view', $schedule);
 
-        return PrivateDocuments::response($schedule->file_path);
+        return PrivateDocuments::response($schedule->documentPath());
     }
 
     /**

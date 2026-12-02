@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\PrivateDocuments;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -73,6 +74,11 @@ class Archive extends Model
             Promotion::class,
             'promotion_id'
         );
+    }
+
+    public function documentPath(): ?string
+    {
+        return PrivateDocuments::locate($this->file_path, 'archives');
     }
 
     public function uploader(): BelongsTo

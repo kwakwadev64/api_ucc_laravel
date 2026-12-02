@@ -75,11 +75,12 @@ class PrivateDocumentsTest extends TestCase
         ];
         foreach ($documents as [, $route, $document]) {
             Storage::disk(PrivateDocuments::DISK)->put($document->file_path, '%PDF-1.4');
-            $this->getJson(route($route, $document))->assertUnauthorized();
+            $this->get(route($route, $document))
+                ->assertUnauthorized()->assertHeader('Content-Type', 'application/json');
             Storage::disk('public')->assertMissing($document->file_path);
         }
 
-        $this->actingAs($student, 'sanctum');
+        $this->withToken($student->createToken('document-test')->plainTextToken);
 
         foreach ($documents as [$list, $route, $document]) {
             $url = route($route, $document);
@@ -90,6 +91,27 @@ class PrivateDocumentsTest extends TestCase
             $this->assertStringContainsString('no-store', $response->headers->get('Cache-Control'));
         }
 
+        $image = base64_decode(
+            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aK1sAAAAASUVORK5CYII='
+        );
+        $disk = Storage::disk(PrivateDocuments::DISK);
+        foreach ([
+            [$archive, 'api.archives.download', 'archives/legacy.png', '/api/archives/'],
+            [$schedule, 'api.schedules.download', 'schedules/courses/legacy.png', '/api/schedules/'],
+        ] as [$document, $route, $path, $detail]) {
+            $document->update(['file_path' => 'legacy.png']);
+            $disk->put($path, $image);
+            $url = route($route, $document);
+            $response = $this->get($url)->assertOk()->assertHeader('Content-Type', 'image/png');
+            $this->assertSame($image, $response->streamedContent());
+            $this->getJson($detail.$document->id)->assertOk()->assertJsonPath('data.file_url', $url);
+
+            $disk->delete($path);
+            $this->get($url)->assertNotFound()->assertHeader('Content-Type', 'application/json');
+            $this->getJson($detail.$document->id)->assertOk()->assertJsonPath('data.file_url', null);
+        }
+
+        $this->withoutHeader('Authorization');
         $this->actingAs($otherStudent, 'sanctum');
         $this->getJson(route('api.courses.download', $course))->assertForbidden();
         $this->getJson(route('api.schedules.download', $schedule))->assertForbidden();
