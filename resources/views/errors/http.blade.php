@@ -57,14 +57,14 @@
             font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
             color: var(--text-main);
             background-color: var(--bg-page);
-            background-image: url("{{ asset('images/errors/campus.webp') }}");
-            background-position: center;
-            background-size: cover;
-            background-repeat: no-repeat;
         }
 
-        .campus {
-            display: none;
+        html:has(.stage.is-playing) {
+            overflow: hidden;
+        }
+
+        .error-page:has(.stage.is-playing) > :is(.site-header, .site-footer) {
+            visibility: hidden;
         }
 
         .site-header {
@@ -116,9 +116,19 @@
         }
 
         .stage.is-playing {
-            width: min(1240px, 96vw);
-            padding: clamp(0.75rem, 3vw, 2rem);
+            position: fixed;
+            inset: 0;
+            z-index: 1;
+            width: 100%;
+            max-width: none;
+            height: 100dvh;
+            margin: 0;
+            padding: clamp(0.75rem, 2vw, 1.5rem);
+            border: 0;
+            border-radius: 0;
             grid-template-columns: minmax(0, 1fr);
+            grid-template-rows: minmax(0, 1fr);
+            animation: none;
         }
 
         @keyframes fadeIn {
@@ -260,6 +270,7 @@
             flex-direction: column;
             gap: 1rem;
             width: 100%;
+            height: 100%;
         }
 
         .game-wrapper.active {
@@ -296,6 +307,8 @@
 
         .canvas-wrap {
             position: relative;
+            flex: 1;
+            min-height: 0;
             border-radius: 12px;
             overflow: hidden;
             border: 1px solid var(--border);
@@ -305,9 +318,11 @@
         }
 
         canvas#gameCanvas {
+            position: absolute;
+            inset: 0;
             display: block;
             width: 100%;
-            height: clamp(280px, 55vh, 520px);
+            height: 100%;
             cursor: pointer;
         }
 
@@ -375,8 +390,6 @@
     </style>
 </head>
 <body class="error-page">
-    <div class="campus" aria-hidden="true"></div>
-
     <header class="site-header">
         <a class="brand" href="{{ url('/') }}">
             <img src="{{ asset('images/iconefsi.png') }}" width="46" height="46" alt="Logo de FSI Hub" />
