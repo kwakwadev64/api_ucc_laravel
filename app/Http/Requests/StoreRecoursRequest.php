@@ -211,6 +211,7 @@ class StoreRecoursRequest extends FormRequest
 
                 $validCourses = Course::query()
                     ->whereIn('id', $courseIds)
+                    ->where('is_published', true)
                     ->where('promotion_id', $user->promotion_id)
                     ->where('academic_year_id', $user->academic_year_id)
                     ->pluck('id')

@@ -4,18 +4,24 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Tutorial;
+use App\Services\PublicCatalogCache;
 use Illuminate\Http\JsonResponse;
 
 class TutorialController extends Controller
 {
-    public function index(): JsonResponse
+    public function index(PublicCatalogCache $cache): JsonResponse
     {
-        $tutorials = Tutorial::query()
-            ->orderByRaw('youtube_playlist_id IS NULL')
-            ->orderBy('youtube_playlist_id')
-            ->orderBy('position')
-            ->orderBy('created_at')
-            ->get();
+        $tutorials = $cache->remember(
+            PublicCatalogCache::TUTORIALS,
+            300,
+            fn () => Tutorial::query()
+                ->orderByRaw('youtube_playlist_id IS NULL')
+                ->orderBy('youtube_playlist_id')
+                ->orderBy('position')
+                ->orderBy('created_at')
+                ->get()
+                ->toArray()
+        );
 
         return response()->json([
             'success' => true,

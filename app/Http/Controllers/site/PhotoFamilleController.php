@@ -3,50 +3,35 @@
 namespace App\Http\Controllers\site;
 
 use App\Http\Controllers\Controller;
-use App\Models\PhotoFamille;
 use App\Models\AcademicYear;
 use App\Models\Faculty;
 use App\Models\Promotion;
+use App\Services\PublicFamilyPhotoCatalog;
 use Illuminate\Http\Request;
 
 class PhotoFamilleController extends Controller
 {
-    public function index(Request $request)
+    public function index(Request $request, PublicFamilyPhotoCatalog $catalog)
     {
-        // 1. Récupération des filtres
-        $academicYearId = $request->input('academic_year_id');
-        $facultyId = $request->input('faculty_id');
-        $promotionId = $request->input('promotion_id');
+        $filters = $request->validate([
+            'academic_year_id' => ['nullable', 'integer', 'exists:academic_years,id'],
+            'faculty_id' => ['nullable', 'integer', 'exists:faculties,id'],
+            'promotion_id' => ['nullable', 'integer', 'exists:promotions,id'],
+        ]);
+        $academicYearId = $filters['academic_year_id'] ?? null;
+        $facultyId = $filters['faculty_id'] ?? null;
+        $promotionId = $filters['promotion_id'] ?? null;
 
         // 2. Déterminer l'année académique
         $currentYear = $academicYearId
             ? AcademicYear::find($academicYearId)
             : AcademicYear::where('status', 'active')->first();
 
-        // 3. Construire la requête des photos
-        $query = PhotoFamille::with([
-            'academicYear',
-            'faculty',
-            'promotion',
-        ])->where('is_active', true);
-
-        // Filtre par année académique
-        if ($currentYear) {
-            $query->where('academic_year_id', $currentYear->id);
-        }
-
-        // Filtre par faculté
-        if ($facultyId) {
-            $query->where('faculty_id', $facultyId);
-        }
-
-        // Filtre par promotion
-        if ($promotionId) {
-            $query->where('promotion_id', $promotionId);
-        }
-
-        // 4. Récupération des photos
-        $photos = $query->latest()->get();
+        $photos = $catalog->latest(array_filter([
+            'academic_year_id' => $currentYear?->id,
+            'faculty_id' => $facultyId,
+            'promotion_id' => $promotionId,
+        ], fn ($id) => $id !== null))->load(['faculty', 'promotion']);
 
         // 5. Fonction de formatage des noms de promotions
         $formatPromotionName = function ($name) {

@@ -2,34 +2,37 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Controllers\Controller;
-use App\Models\Infrastructure;
-use App\Models\PhotoFamille;
 use App\Models\Book;
-use App\Models\Actualite; 
+use App\Services\PublicCatalogCache;
+use App\Services\PublicFamilyPhotoCatalog;
+use App\Services\PublishedNewsCatalog;
 use Illuminate\Http\JsonResponse;
+use Throwable;
 
 class HomeController extends Controller
 {
-    
-    public function getHomeData(): JsonResponse
+    public function getHomeData(
+        PublicCatalogCache $cache,
+        PublishedNewsCatalog $news,
+        PublicFamilyPhotoCatalog $photos
+    ): JsonResponse
     {
         try {
-            
             return response()->json([
-                'actualites'     => Actualite::where('is_published', true)->latest()->get(),
-                'photos_famille' => PhotoFamille::where('is_active', true)->latest()->get(),
-                'books'          => Book::latest()->take(10)->get()
-            ], 200);
-
-        } catch (\Exception $e) {
-            
-            Log::error('Erreur UCCHUB API HomeData: ' . $e->getMessage());
+                'actualites' => $news->latest(),
+                'photos_famille' => $photos->latest(),
+                'books' => $cache->remember(
+                    PublicCatalogCache::BOOKS,
+                    300,
+                    fn () => Book::latest()->take(10)->get()->toArray()
+                ),
+            ]);
+        } catch (Throwable $exception) {
+            report($exception);
 
             return response()->json([
                 'status' => 'error',
-                'error_details' => $e->getMessage(),
-                'suggestion' => 'Vérifie si les colonnes is_active ou les noms de tables existent en BDD.'
+                'message' => 'Impossible de récupérer les données de l’accueil.',
             ], 500);
         }
     }

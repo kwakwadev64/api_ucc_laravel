@@ -14,34 +14,33 @@ class AuthenticationTest extends TestCase
     {
         $user = User::factory()->create();
 
-        $response = $this->post('/login', [
-            'email' => $user->email,
+        $this->postJson('/login', [
+            'login' => $user->email,
             'password' => 'password',
-        ]);
+        ])->assertOk()->assertJsonPath('user.id', $user->id)->assertJsonStructure(['token']);
 
-        $this->assertAuthenticated();
-        $response->assertNoContent();
+        $this->assertDatabaseCount('personal_access_tokens', 1);
     }
 
     public function test_users_can_not_authenticate_with_invalid_password(): void
     {
         $user = User::factory()->create();
 
-        $this->post('/login', [
-            'email' => $user->email,
+        $this->postJson('/login', [
+            'login' => $user->email,
             'password' => 'wrong-password',
-        ]);
+        ])->assertUnauthorized();
 
-        $this->assertGuest();
+        $this->assertDatabaseCount('personal_access_tokens', 0);
     }
 
     public function test_users_can_logout(): void
     {
         $user = User::factory()->create();
+        $token = $user->createToken('test');
 
-        $response = $this->actingAs($user)->post('/logout');
+        $this->withToken($token->plainTextToken)->postJson('/logout')->assertOk();
 
-        $this->assertGuest();
-        $response->assertNoContent();
+        $this->assertDatabaseMissing('personal_access_tokens', ['id' => $token->accessToken->id]);
     }
 }

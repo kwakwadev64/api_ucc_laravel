@@ -3,130 +3,70 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use App\Models\HubNotificationRecipient;
 
 class HubNotificationController extends Controller
 {
-    /**
-     * Récupérer les notifications de l'utilisateur connecté.
-     */
-    public function index(Request $request)
+    public function index(Request $request): JsonResponse
     {
-        $notifications = $request->user()
-            ->hubNotifications()
-            ->with('notification')
-            ->whereHas('notification', function ($query) {
-                $query->where(function ($q) {
-                    $q->whereNull('scheduled_at')
-                      ->orWhere('scheduled_at', '<=', now());
-                })->where(function ($q) {
-                    $q->whereNull('expires_at')
-                      ->orWhere('expires_at', '>', now());
-                });
-            })
-            ->latest()
-            ->paginate(20);
-
-        return response()->json([
+        return $this->response([
             'success' => true,
-            'data' => $notifications,
+            'data' => $this->visibleRecipients($request)->with('notification')->latest()->paginate(20),
         ]);
     }
 
-    /**
-     * Nombre de notifications non lues.
-     */
-    public function unreadCount(Request $request)
+    public function unreadCount(Request $request): JsonResponse
     {
-        $count = $request->user()
-            ->hubNotifications()
-            ->whereNull('read_at')
-            ->whereHas('notification', function ($query) {
-                $query->where(function ($q) {
-                    $q->whereNull('scheduled_at')
-                      ->orWhere('scheduled_at', '<=', now());
-                })->where(function ($q) {
-                    $q->whereNull('expires_at')
-                      ->orWhere('expires_at', '>', now());
-                });
-            })
-            ->count();
-
-        return response()->json([
+        return $this->response([
             'success' => true,
-            'unread_count' => $count,
+            'unread_count' => $this->visibleRecipients($request)->whereNull('read_at')->count(),
         ]);
     }
 
-    /**
-     * Marquer une notification comme lue.
-     *
-     * $recipientId correspond à l'identifiant de la ligne
-     * dans hub_notification_recipients.
-     */
-    public function markAsRead(Request $request, $recipientId)
+    public function markAsRead(Request $request, string $recipientId): JsonResponse
     {
-        $recipient = $request->user()
-            ->hubNotifications()
-            ->where('id', $recipientId)
-            ->firstOrFail();
+        $recipient = $this->visibleRecipients($request)->whereKey($recipientId);
+        $recipient->firstOrFail(['id']);
+        $recipient->whereNull('read_at')->update(['read_at' => now()]);
 
-        if (!$recipient->read_at) {
-            $recipient->update([
-                'read_at' => now(),
-            ]);
-        }
-
-        return response()->json([
+        return $this->response([
             'success' => true,
             'message' => 'Notification marquée comme lue.',
         ]);
     }
 
-    /**
-     * Marquer toutes les notifications comme lues.
-     */
-    public function markAllAsRead(Request $request)
+    public function markAllAsRead(Request $request): JsonResponse
     {
-        $updated = $request->user()
-            ->hubNotifications()
-            ->whereNull('read_at')
-            ->update([
-                'read_at' => now(),
-            ]);
+        $updated = $this->visibleRecipients($request)->whereNull('read_at')->update(['read_at' => now()]);
 
-        return response()->json([
+        return $this->response([
             'success' => true,
             'message' => 'Toutes les notifications ont été marquées comme lues.',
             'updated_count' => $updated,
         ]);
     }
 
-    /**
-     * Consulter une notification précise.
-     */
-    public function show(Request $request, $recipientId)
+    public function show(Request $request, string $recipientId): JsonResponse
     {
-        $recipient = $request->user()
-            ->hubNotifications()
-            ->with('notification')
-            ->where('id', $recipientId)
-            ->firstOrFail();
-
-        if (
-            !$recipient->notification ||
-            ($recipient->notification->scheduled_at &&
-             $recipient->notification->scheduled_at->isFuture()) ||
-            ($recipient->notification->expires_at &&
-             $recipient->notification->expires_at->isPast())
-        ) {
-            abort(404);
-        }
-
-        return response()->json([
+        return $this->response([
             'success' => true,
-            'data' => $recipient,
+            'data' => $this->visibleRecipients($request)->with('notification')->findOrFail($recipientId),
         ]);
+    }
+
+    private function visibleRecipients(Request $request): HasMany
+    {
+        $now = now();
+        $recipients = $request->user()->hubNotifications();
+        $recipients->whereHas('notification', fn ($query) => $query->visibleAt($now));
+
+        return $recipients;
+    }
+
+    private function response(array $body): JsonResponse
+    {
+        return response()->json($body)->header('Cache-Control', 'private, no-store');
     }
 }

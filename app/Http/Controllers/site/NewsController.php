@@ -4,7 +4,6 @@ namespace App\Http\Controllers\site;
 
 use App\Http\Controllers\Controller;
 use App\Models\Actualite;
-use Illuminate\Http\Request;
 
 class NewsController extends Controller
 {
@@ -13,7 +12,7 @@ class NewsController extends Controller
      */
     public function show($id)
     {
-        $actualite = Actualite::find($id);
+        $actualite = Actualite::where('is_published', true)->find($id);
 
         if (!$actualite) {
             return response()->json([

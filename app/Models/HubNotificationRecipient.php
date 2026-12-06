@@ -16,11 +16,14 @@ class HubNotificationRecipient extends Model
         'push_error',
     ];
 
+    protected $hidden = ['push_accepted_device_ids', 'push_error'];
+
     protected function casts(): array
     {
         return [
             'read_at' => 'datetime',
             'push_sent_at' => 'datetime',
+            'push_accepted_device_ids' => 'array',
         ];
     }
 

@@ -22,11 +22,13 @@ jobs:
           port: 2222
           command_timeout: 10m
           script: |
+            set -eu
             cd ~/api_ucc_laravel
-            git reset --hard HEAD
-            git clean -fd
-            git pull origin master
+            git pull --ff-only origin master
             composer install --no-dev --optimize-autoloader
             php artisan config:cache
+            php artisan migrate --force \
+              --path=database/migrations/2026_12_06_000002_track_accepted_push_devices.php
             php artisan route:cache
             php artisan view:cache
+            php artisan queue:restart

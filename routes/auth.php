@@ -50,6 +50,7 @@ Route::middleware([
     'auth:sanctum',
     EnsureAccountIsActive::class,
     'throttle:60,1',
+    'cache.headers:private;no_store',
 ])->group(function () {
 
     // Informations de l'utilisateur connecté.

@@ -4,6 +4,7 @@ namespace App\Observers;
 
 use App\Models\Tutorial;
 use App\Services\NotificationService;
+use App\Services\PublicCatalogCache;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -14,7 +15,27 @@ class TutorialObserver
      */
     public function created(Tutorial $tutorial): void
     {
+        // Invalider le cache.
+        $this->invalidateCache($tutorial);
+
+        // Envoyer la notification.
         $this->sendNotification($tutorial);
+    }
+
+    /**
+     * Après la modification d'un tutoriel.
+     */
+    public function updated(Tutorial $tutorial): void
+    {
+        $this->invalidateCache($tutorial);
+    }
+
+    /**
+     * Après la suppression d'un tutoriel.
+     */
+    public function deleted(Tutorial $tutorial): void
+    {
+        $this->invalidateCache($tutorial);
     }
 
     /**
@@ -48,10 +69,21 @@ class TutorialObserver
             ]);
 
         } catch (Throwable $e) {
+
             Log::error('Erreur notification tutoriel', [
                 'tutorial_id' => $tutorial->id,
                 'error' => $e->getMessage(),
             ]);
         }
+    }
+
+    /**
+     * Invalider le cache Redis des tutoriels.
+     */
+    private function invalidateCache(Tutorial $tutorial): void
+    {
+        $tutorial->getConnection()->afterCommit(
+            fn () => app(PublicCatalogCache::class)->forget(PublicCatalogCache::TUTORIALS)
+        );
     }
 }

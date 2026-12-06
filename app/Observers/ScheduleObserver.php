@@ -4,16 +4,31 @@ namespace App\Observers;
 
 use App\Models\Schedule;
 use App\Services\NotificationService;
+use App\Services\PublicCatalogCache;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
 class ScheduleObserver
 {
+    public function deleted(Schedule $schedule): void
+    {
+        $this->invalidateCache($schedule);
+    }
+
+    private function invalidateCache(Schedule $schedule): void
+    {
+        $schedule->getConnection()->afterCommit(
+            fn () => app(PublicCatalogCache::class)->forget(PublicCatalogCache::ACADEMIC_COUNTS)
+        );
+    }
+
     /**
      * Après la création d'un horaire.
      */
     public function created(Schedule $schedule): void
     {
+        $this->invalidateCache($schedule);
+
         if ($schedule->is_active) {
             $this->sendNotification($schedule);
         }

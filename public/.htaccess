@@ -5,6 +5,9 @@
 
     RewriteEngine On
 
+    # Les pièces historiques restent accessibles via le téléchargement authentifié.
+    RewriteRule ^storage/recours(?:/|$) - [F,L,NC]
+
     # === CORS : Répondre proprement au preflight OPTIONS ===
     RewriteCond %{REQUEST_METHOD} OPTIONS
     RewriteRule ^ - [L,R=204]

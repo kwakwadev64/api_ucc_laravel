@@ -4,11 +4,11 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreRecoursRequest;
-use App\Models\AppealReason;
 use App\Models\Course;
 use App\Models\Recours;
 use App\Models\RecoursAttachment;
 use App\Models\User;
+use App\Services\AppealReasonCatalog;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -46,7 +46,7 @@ class RecoursController extends Controller
     /**
      * OPTIONS DU FORMULAIRE
      */
-    public function options(Request $request): JsonResponse
+    public function options(Request $request, AppealReasonCatalog $catalog): JsonResponse
     {
         $user = $request->user();
 
@@ -77,6 +77,7 @@ class RecoursController extends Controller
         $hasActiveRecours = $this->hasActiveRecours($user->id);
 
         $courses = Course::query()
+            ->where('is_published', true)
             ->where('promotion_id', $user->promotion_id)
             ->where('academic_year_id', $user->academic_year_id)
             ->with('teacher:id,first_name,last_name')
@@ -109,16 +110,7 @@ class RecoursController extends Controller
 
                 'courses' => $courses,
 
-                'reasons' => AppealReason::query()
-                    ->where('is_active', true)
-                    ->orderBy('name')
-                    ->get([
-                        'id',
-                        'name',
-                        'code',
-                        'requires_description',
-                        'requires_attachment',
-                    ]),
+                'reasons' => $catalog->active(),
 
                 'can_submit' => ! $hasActiveRecours,
 

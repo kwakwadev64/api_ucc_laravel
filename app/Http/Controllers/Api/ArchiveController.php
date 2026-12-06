@@ -22,12 +22,12 @@ class ArchiveController extends Controller
      */
     public function index(Request $request): JsonResponse
     {
-        $filters = $request->only([
-            'promotion',
-            'semester',
-            'year',
-            'type',
-            'name',
+        $filters = $request->validate([
+            'promotion' => ['nullable', 'string', 'max:255'],
+            'semester' => ['nullable', 'string', 'max:32'],
+            'year' => ['nullable', 'string', 'max:32'],
+            'type' => ['nullable', 'string', 'max:32'],
+            'name' => ['nullable', 'string', 'max:255'],
         ]);
 
         $archives = $this->archiveService

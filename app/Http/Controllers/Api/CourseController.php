@@ -7,6 +7,7 @@ use App\Models\Course;
 use App\Models\User;
 use App\Http\Requests\StoreCourseRequest;
 use App\Http\Requests\UpdateCourseRequest;
+use App\Services\AcademicReferenceCatalog;
 use App\Services\PrivateDocuments;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -16,7 +17,7 @@ class CourseController extends Controller
     /**
      * Liste des cours.
      */
-    public function index()
+    public function index(AcademicReferenceCatalog $catalog)
     {
         $user = auth()->user();
 
@@ -40,8 +41,7 @@ class CourseController extends Controller
         );
 
         $query = Course::with([
-            'teacher',
-            'promotion',
+            'teacher:id,first_name,last_name',
             'academicYear',
         ]);
 
@@ -60,13 +60,15 @@ class CourseController extends Controller
                 ]);
             }
 
-            $query->where('promotion_id', $user->promotion_id)
+            $query->where('is_published', true)
+                  ->where('promotion_id', $user->promotion_id)
                   ->where('academic_year_id', $user->academic_year_id);
         }
 
-        return response()->json(
-            $query->latest()->paginate(15)->through($this->formatCourse(...))
-        );
+        $courses = $query->latest()->paginate(15);
+        $catalog->loadCoursePromotions($courses->getCollection());
+
+        return response()->json($courses->through($this->formatCourse(...)));
     }
 
     /**
@@ -78,7 +80,7 @@ class CourseController extends Controller
 
         return response()->json(
             $this->formatCourse($course->load([
-                'teacher',
+                'teacher:id,first_name,last_name',
                 'promotion',
                 'academicYear',
             ]))
@@ -142,7 +144,7 @@ class CourseController extends Controller
         return response()->json([
             'message' => 'Cours créé avec succès.',
             'course' => $this->formatCourse($course->load([
-                'teacher',
+                'teacher:id,first_name,last_name',
                 'promotion',
                 'academicYear',
             ])),
@@ -212,7 +214,7 @@ class CourseController extends Controller
         return response()->json([
             'message' => 'Cours modifié avec succès.',
             'course' => $this->formatCourse($course->fresh()->load([
-                'teacher',
+                'teacher:id,first_name,last_name',
                 'promotion',
                 'academicYear',
             ])),

@@ -50,7 +50,9 @@ class SendExpoPushNotificationTest extends TestCase
             'push_status' => 'queued',
         ]);
 
-        (new SendExpoPushNotification($recipient->id))->handle();
+        $job = new SendExpoPushNotification($recipient->id);
+        $job->handle();
+        $job->handle();
 
         Http::assertSentCount(1);
         Http::assertSent(function (Request $request) use ($device, $notification, $recipient, $data): bool {
@@ -74,6 +76,50 @@ class SendExpoPushNotificationTest extends TestCase
 
         $this->assertSame('sent', $recipient->refresh()->push_status);
         $this->assertNotNull($recipient->push_sent_at);
+    }
+
+    public function test_retry_resumes_after_a_partially_accepted_batch(): void
+    {
+        Http::preventStrayRequests();
+        Http::fake([
+            'https://exp.host/--/api/v2/push/send' => Http::sequence()
+                ->push(['data' => array_fill(0, 100, ['status' => 'ok'])])
+                ->pushStatus(503)
+                ->push(['data' => [['status' => 'ok']]]),
+        ]);
+
+        $user = User::factory()->create();
+        DeviceToken::insert(array_map(fn (int $number) => [
+            'user_id' => $user->id,
+            'expo_push_token' => "ExponentPushToken[test-device-{$number}]",
+            'platform' => 'android',
+            'is_active' => true,
+        ], range(1, 101)));
+        $notification = HubNotification::create([
+            'title' => 'Test de reprise',
+            'body' => 'Contenu de test',
+            'category' => 'general',
+            'audience_type' => 'individual',
+        ]);
+        $recipient = $notification->recipients()->create(['user_id' => $user->id, 'push_status' => 'queued']);
+        $job = new SendExpoPushNotification($recipient->id);
+
+        try {
+            $job->handle();
+            $this->fail('L’erreur temporaire Expo doit déclencher un retry.');
+        } catch (\RuntimeException $exception) {
+            $this->assertStringContainsString('503', $exception->getMessage());
+        }
+
+        $this->assertCount(100, $recipient->refresh()->push_accepted_device_ids);
+        $job->handle();
+
+        Http::assertSentCount(3);
+        [$failedRequest] = Http::recorded()->get(1);
+        [$retriedRequest] = Http::recorded()->get(2);
+        $this->assertCount(1, $retriedRequest->data());
+        $this->assertSame($failedRequest->body(), $retriedRequest->body());
+        $this->assertSame('sent', $recipient->refresh()->push_status);
     }
 
     public static function notificationData(): array

@@ -16,6 +16,13 @@ use App\Observers\ScheduleObserver;
 use App\Models\Actualite;
 use App\Observers\ActualiteObserver;
 
+use App\Models\AcademicYear;
+use App\Models\Faculty;
+use App\Models\Promotion;
+use App\Observers\AcademicReferenceObserver;
+use App\Models\AppealReason;
+use App\Observers\AppealReasonObserver;
+
 use App\Models\Archive;
 use App\Observers\ArchiveObserver;
 
@@ -26,9 +33,14 @@ use App\Policies\CoursePolicy;
 use App\Models\Recours;
 use App\Observers\RecoursObserver;
 
+use App\Models\Book;
+use App\Observers\BookObserver;
 use App\Models\Tutorial;
 use App\Observers\TutorialObserver;
 
+use App\Models\Membre;
+use App\Models\SectionEquipe;
+use App\Observers\PublicTeamObserver;
 use App\Models\PhotoFamille;
 use App\Observers\PhotoFamilleObserver;
 
@@ -87,6 +99,13 @@ PromotionRequest::observe(PromotionRequestObserver::class);
         ]);
         // Observer des tutoriels
         Tutorial::observe(TutorialObserver::class);
+        Book::observe(BookObserver::class);
+        AppealReason::observe(AppealReasonObserver::class);
+        Membre::observe(PublicTeamObserver::class);
+        SectionEquipe::observe(PublicTeamObserver::class);
+        AcademicYear::observe(AcademicReferenceObserver::class);
+        Faculty::observe(AcademicReferenceObserver::class);
+        Promotion::observe(AcademicReferenceObserver::class);
 
         // Forcer HTTPS en production
         if ($this->app->environment('production')) {

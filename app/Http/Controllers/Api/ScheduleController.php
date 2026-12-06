@@ -7,8 +7,10 @@ use App\Http\Requests\StoreScheduleRequest;
 use App\Http\Requests\UpdateScheduleRequest;
 use App\Http\Resources\ScheduleResource;
 use App\Models\Schedule;
+use App\Services\AcademicReferenceCatalog;
 use App\Services\PrivateDocuments;
 use App\Services\ScheduleService;
+use DomainException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -32,13 +34,15 @@ class ScheduleController extends Controller
      * - les horaires généraux (promotion_id = NULL)
      * - les horaires spécifiques à sa promotion
      */
-    public function indexCourses(Request $request)
+    public function indexCourses(Request $request, AcademicReferenceCatalog $catalog)
     {
         try {
             $schedules = $this->scheduleService->getSchedulesFor(
                 $request->user(),
-                Schedule::TYPE_COURSE
+                Schedule::TYPE_COURSE,
+                loadReferences: false
             );
+            $catalog->loadScheduleReferences($schedules);
 
             return response()->json([
                 'success' => true,
@@ -61,9 +65,9 @@ class ScheduleController extends Controller
      */
     public function storeCourse(StoreScheduleRequest $request)
     {
-        try {
-            $this->authorize('create', Schedule::class);
+        $this->authorize('create', Schedule::class);
 
+        try {
             $data = $request->validated();
 
             // Le backend impose le type.
@@ -80,15 +84,18 @@ class ScheduleController extends Controller
                 'message' => 'Horaire des cours ajouté avec succès.',
                 'data' => new ScheduleResource($schedule),
             ], 201);
-        } catch (Throwable $e) {
-            Log::error(
-                'Erreur création horaire cours : ' . $e->getMessage()
-            );
+        } catch (DomainException $exception) {
+            return response()->json([
+                'success' => false,
+                'message' => $exception->getMessage(),
+            ], 422);
+        } catch (Throwable $exception) {
+            report($exception);
 
             return response()->json([
                 'success' => false,
-                'message' => $e->getMessage(),
-            ], 422);
+                'message' => 'Impossible de créer l’horaire.',
+            ], 500);
         }
     }
 
@@ -105,13 +112,15 @@ class ScheduleController extends Controller
      * - les horaires généraux (promotion_id = NULL)
      * - les horaires spécifiques à sa promotion
      */
-    public function indexExams(Request $request)
+    public function indexExams(Request $request, AcademicReferenceCatalog $catalog)
     {
         try {
             $schedules = $this->scheduleService->getSchedulesFor(
                 $request->user(),
-                Schedule::TYPE_EXAM
+                Schedule::TYPE_EXAM,
+                loadReferences: false
             );
+            $catalog->loadScheduleReferences($schedules);
 
             return response()->json([
                 'success' => true,
@@ -134,9 +143,9 @@ class ScheduleController extends Controller
      */
     public function storeExam(StoreScheduleRequest $request)
     {
-        try {
-            $this->authorize('create', Schedule::class);
+        $this->authorize('create', Schedule::class);
 
+        try {
             $data = $request->validated();
 
             // Le backend impose le type.
@@ -153,15 +162,18 @@ class ScheduleController extends Controller
                 'message' => 'Horaire d\'examen ajouté avec succès.',
                 'data' => new ScheduleResource($schedule),
             ], 201);
-        } catch (Throwable $e) {
-            Log::error(
-                'Erreur création horaire examen : ' . $e->getMessage()
-            );
+        } catch (DomainException $exception) {
+            return response()->json([
+                'success' => false,
+                'message' => $exception->getMessage(),
+            ], 422);
+        } catch (Throwable $exception) {
+            report($exception);
 
             return response()->json([
                 'success' => false,
-                'message' => $e->getMessage(),
-            ], 422);
+                'message' => 'Impossible de créer l’horaire.',
+            ], 500);
         }
     }
 
@@ -176,26 +188,13 @@ class ScheduleController extends Controller
      */
     public function show(Schedule $schedule)
     {
-        try {
-            $this->authorize('view', $schedule);
+        $this->authorize('view', $schedule);
+        $schedule->load(['faculty', 'promotion', 'academicYear', 'uploader']);
 
-            $schedule->load([
-                'faculty',
-                'promotion',
-                'academicYear',
-                'uploader',
-            ]);
-
-            return response()->json([
-                'success' => true,
-                'data' => new ScheduleResource($schedule),
-            ]);
-        } catch (Throwable $e) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Accès refusé.',
-            ], 403);
-        }
+        return response()->json([
+            'success' => true,
+            'data' => new ScheduleResource($schedule),
+        ]);
     }
 
     public function download(Schedule $schedule)
@@ -212,9 +211,9 @@ class ScheduleController extends Controller
         UpdateScheduleRequest $request,
         Schedule $schedule
     ) {
-        try {
-            $this->authorize('update', $schedule);
+        $this->authorize('update', $schedule);
 
+        try {
             $data = $request->validated();
 
             // Le type ne peut pas être modifié.
@@ -234,8 +233,8 @@ class ScheduleController extends Controller
 
             return response()->json([
                 'success' => false,
-                'message' => $e->getMessage(),
-            ], 422);
+                'message' => 'Impossible de modifier l’horaire.',
+            ], 500);
         }
     }
 
@@ -244,9 +243,9 @@ class ScheduleController extends Controller
      */
     public function destroy(Schedule $schedule)
     {
-        try {
-            $this->authorize('delete', $schedule);
+        $this->authorize('delete', $schedule);
 
+        try {
             $this->scheduleService->delete($schedule);
 
             return response()->json([

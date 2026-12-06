@@ -209,6 +209,7 @@ Route::middleware([
     'auth:sanctum',
     EnsureAccountIsActive::class,
     'throttle:120,1',
+    'cache.headers:private;no_store',
 ])->group(function () {
 
 
@@ -226,7 +227,7 @@ Route::middleware([
     Route::post('/promotion-requests', [
         PromotionRequestController::class,
         'store'
-    ])->middleware('throttle:5,1');
+    ])->middleware('throttle:5,1,promotion-requests:');
 
 
     /*
@@ -411,7 +412,7 @@ Route::middleware([
     Route::post('/academic-results/check', [
         AcademicResultController::class,
         'check'
-    ])->middleware('throttle:10,1');
+    ])->middleware('throttle:10,1,academic-results:');
 
 
     /*
@@ -450,7 +451,7 @@ Route::middleware([
     Route::post('/recours', [
         RecoursController::class,
         'store'
-    ])->middleware('throttle:5,1');
+    ])->middleware('throttle:5,1,recours:');
 
     Route::get('/recours/{recours}', [
         RecoursController::class,

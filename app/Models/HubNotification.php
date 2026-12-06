@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use DateTimeInterface;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -28,6 +30,12 @@ class HubNotification extends Model
             'scheduled_at' => 'datetime',
             'expires_at' => 'datetime',
         ];
+    }
+
+    public function scopeVisibleAt(Builder $query, DateTimeInterface $time): void
+    {
+        $query->where(fn (Builder $query) => $query->whereNull('scheduled_at')->orWhere('scheduled_at', '<=', $time))
+            ->where(fn (Builder $query) => $query->whereNull('expires_at')->orWhere('expires_at', '>', $time));
     }
 
     // Tous les destinataires de cette notification

@@ -3,21 +3,16 @@
 namespace App\Http\Controllers\site;
 
 use App\Http\Controllers\Controller;
-use App\Models\SectionEquipe;
+use App\Services\PublicTeamCatalog;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Storage;
 
 class EquipeController extends Controller
 {
-    public function index(): JsonResponse
+    public function index(PublicTeamCatalog $catalog): JsonResponse
     {
-        // 1. Récupérer toutes les années distinctes
-        $annees = SectionEquipe::distinct()
-            ->orderBy('annee', 'desc')
-            ->pluck('annee');
-
-        // 2. Charger les sections avec TOUS leurs membres associés (relation Many-to-Many 'membres')
-        $sectionsData = SectionEquipe::with('membres')->get();
+        $sectionsData = $catalog->sections();
+        $annees = $sectionsData->pluck('annee')->unique()->sortDesc()->values();
 
         // 3. Formater la structure JSON pour React
         $equipesParAnnee = [];

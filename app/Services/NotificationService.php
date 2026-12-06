@@ -4,13 +4,17 @@ namespace App\Services;
 
 use App\Models\User;
 use App\Models\HubNotification;
-use App\Models\HubNotificationRecipient;
-use App\Jobs\SendExpoPushNotification;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 class NotificationService
 {
+    public function __construct(
+        private EnqueueHubNotifications $outbox
+    ) {
+    }
+
     /**
      * Créer une notification et enregistrer ses destinataires.
      */
@@ -18,7 +22,7 @@ class NotificationService
     {
         return DB::transaction(function () use ($data) {
 
-            // 1. Identifier les destinataires
+            // 1. Identifier les destinataires.
             $users = $this->getRecipients($data);
 
             if ($users->isEmpty()) {
@@ -27,7 +31,7 @@ class NotificationService
                 ]);
             }
 
-            // 2. Créer la notification principale
+            // 2. Créer la notification principale.
             $notification = HubNotification::create([
                 'title' => $data['title'],
                 'body' => $data['body'],
@@ -41,7 +45,7 @@ class NotificationService
                 'expires_at' => $data['expires_at'] ?? null,
             ]);
 
-            // 3. Enregistrer les destinataires par lots
+            // 3. Enregistrer les destinataires par lots.
             $users->chunk(500)->each(function ($chunk) use ($notification) {
 
                 $recipients = $chunk->map(function ($user) use ($notification) {
@@ -54,48 +58,20 @@ class NotificationService
                     ];
                 })->all();
 
-                DB::table('hub_notification_recipients')->insert($recipients);
+                DB::table('hub_notification_recipients')
+                    ->insert($recipients);
             });
 
-            // 4. Déclencher les Jobs uniquement après validation
-            // de la transaction en base de données.
-
-DB::afterCommit(function () use ($notification) {
-
-    // Les notifications programmées seront traitées
-    // automatiquement par la commande planifiée.
-    if (
-        $notification->scheduled_at &&
-        $notification->scheduled_at->isFuture()
-    ) {
-        return;
-    }
-
-    HubNotificationRecipient::query()
-        ->where('hub_notification_id', $notification->id)
-        ->where('push_status', 'pending')
-        ->chunkById(500, function ($recipients) {
-
-            foreach ($recipients as $recipient) {
-
-                // Réserver le destinataire avant de créer le Job.
-                $claimed = HubNotificationRecipient::query()
-                    ->whereKey($recipient->id)
-                    ->where('push_status', 'pending')
-                    ->update([
-                        'push_status' => 'queued',
-                    ]);
-
-                if (!$claimed) {
-                    continue;
-                }
-
-                SendExpoPushNotification::dispatch($recipient->id)
-                    ->onQueue('default');
+            if (!$notification->scheduled_at?->isFuture()) {
+                DB::afterCommit(function () use ($notification) {
+                    try {
+                        $this->outbox->dispatch($notification->id);
+                    } catch (Throwable $exception) {
+                        // Les destinataires encore en attente seront repris par le scheduler.
+                        report($exception);
+                    }
+                });
             }
-        });
-});
-
 
             return $notification;
         });
@@ -112,7 +88,7 @@ DB::afterCommit(function () use ($notification) {
 
         switch ($data['audience_type']) {
 
-            // Un ou plusieurs utilisateurs
+            // Un ou plusieurs utilisateurs.
             case 'individual':
 
                 $userIds = $data['user_ids'] ?? [];
@@ -126,7 +102,7 @@ DB::afterCommit(function () use ($notification) {
                 $query->whereIn('id', $userIds);
                 break;
 
-            // Une ou plusieurs promotions
+            // Une ou plusieurs promotions.
             case 'promotion':
 
                 $promotionIds = $data['promotion_ids'] ?? [];
@@ -140,7 +116,7 @@ DB::afterCommit(function () use ($notification) {
                 $query->whereIn('promotion_id', $promotionIds);
                 break;
 
-            // Une faculté
+            // Une faculté.
             case 'faculty':
 
                 if (empty($data['faculty_id'])) {
@@ -152,7 +128,7 @@ DB::afterCommit(function () use ($notification) {
                 $query->where('faculty_id', $data['faculty_id']);
                 break;
 
-            // Tous les étudiants actifs
+            // Tous les étudiants actifs.
             case 'general':
                 break;
 
@@ -162,9 +138,12 @@ DB::afterCommit(function () use ($notification) {
                 ]);
         }
 
-        // Filtrage facultatif par année académique
+        // Filtrage facultatif par année académique.
         if (!empty($data['academic_year_id'])) {
-            $query->where('academic_year_id', $data['academic_year_id']);
+            $query->where(
+                'academic_year_id',
+                $data['academic_year_id']
+            );
         }
 
         return $query->select('id')->get();

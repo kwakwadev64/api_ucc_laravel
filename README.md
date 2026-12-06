@@ -1039,3 +1039,9 @@ Laravel + Sanctum + Filament
 ```
 
 ```
+
+## Mise en service des notifications et des documents
+
+Le worker Expo doit écouter la file SQL `database` / `default`, sur la même connexion que les destinataires. La commande planifiée reprend les entrées `pending` dont l’heure d’envoi est atteinte. Pour les entrées historiques `queued`, vérifier les jobs et l’état de livraison avant toute remise en file afin d’éviter de renvoyer un push déjà accepté.
+
+Vérifier que Cloudflare ne sert aucune copie des anciennes pièces sous `/storage/recours/` et que le téléchargement authentifié fonctionne après le blocage Apache.

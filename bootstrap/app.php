@@ -1,9 +1,13 @@
 <?php
 
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -34,7 +38,29 @@ return Application::configure(basePath: dirname(__DIR__))
         //
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        $exceptions->shouldRenderJsonWhen(
-            fn (Request $request): bool => $request->routeIs('api.*.download') || $request->expectsJson()
-        );
+        $wantsJson = fn (Request $request): bool => $request->is('api', 'api/*')
+            || $request->routeIs('api.*.download')
+            || $request->expectsJson();
+
+        $exceptions->shouldRenderJsonWhen($wantsJson);
+        $exceptions->render(function (Throwable $exception, Request $request) use ($wantsJson) {
+            if (
+                $wantsJson($request)
+                || $exception instanceof AuthenticationException
+                || $exception instanceof ValidationException
+                || $exception instanceof HttpResponseException
+            ) {
+                return null;
+            }
+
+            $status = $exception instanceof HttpExceptionInterface ? $exception->getStatusCode() : 500;
+
+            if ($status < 400 || $status >= 600) {
+                return null;
+            }
+
+            $headers = $exception instanceof HttpExceptionInterface ? $exception->getHeaders() : [];
+
+            return response()->view('errors.http', ['status' => $status], $status, $headers)->prepare($request);
+        });
     })->create();

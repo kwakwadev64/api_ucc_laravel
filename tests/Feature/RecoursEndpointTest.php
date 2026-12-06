@@ -29,7 +29,7 @@ class RecoursEndpointTest extends TestCase
         Storage::fake('local');
         Storage::fake('public');
         $this->year = DB::table('academic_years')->insertGetId([
-            'name' => '2026-2027', 'start_date' => '2026-09-01', 'end_date' => '2027-07-01', 'status' => 'active',
+            'name' => '2026-2027', 'start_date' => '2026-09-01', 'end_date' => '2027-07-01', 'status' => 'active', 'recours_is_open' => true,
         ]);
         $faculty = DB::table('faculties')->insertGetId(['name' => 'Informatique', 'code' => 'FSI']);
         $this->promotion = DB::table('promotions')->insertGetId([
@@ -94,8 +94,8 @@ class RecoursEndpointTest extends TestCase
         $response = $this->actingAs($this->student, 'sanctum')
             ->post('/api/recours', $this->payload(), ['Accept' => 'application/json'])
             ->assertCreated()->assertJsonPath('data.status', 'submitted')
-            ->assertJsonPath('data.courses.0.pivot.professor_name', 'Titulaire')
-            ->assertJsonPath('data.reasons.0.pivot.description', 'Explication');
+            ->assertJsonPath('data.courses.0.professor_name', 'Titulaire')
+            ->assertJsonPath('data.reasons.0.description', 'Explication');
         $id = $response->json('data.id');
         $this->getJson('/api/recours')->assertOk()->assertJsonPath('data.0.id', $id);
         $this->getJson('/api/recours/'.$id)->assertOk()->assertJsonPath('data.id', $id);

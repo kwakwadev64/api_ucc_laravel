@@ -42,7 +42,7 @@ class SendExpoPushNotification implements ShouldQueue
             'user',
         ])->find($this->recipientId);
 
-        if (!$recipient || !$recipient->notification || !$recipient->user) {
+        if (!$recipient || $recipient->push_status !== 'queued' || !$recipient->notification || !$recipient->user) {
             return;
         }
 
@@ -50,12 +50,16 @@ class SendExpoPushNotification implements ShouldQueue
         $notification = $recipient->notification;
 
         if (
-            ($notification->scheduled_at &&
-                $notification->scheduled_at->isFuture()) ||
+            !$recipient->user->is_active ||
             ($notification->expires_at &&
-                $notification->expires_at->isPast())
+                $notification->expires_at->lessThanOrEqualTo(now()))
         ) {
-            $recipient->update(['push_status' => 'skipped']);
+            $this->finishWithoutSending($recipient);
+            return;
+        }
+
+        if ($notification->scheduled_at?->isFuture()) {
+            $recipient->update(['push_status' => 'pending']);
             return;
         }
 
@@ -66,21 +70,22 @@ class SendExpoPushNotification implements ShouldQueue
             ->first();
 
         if ($preference && !$preference->push_enabled) {
-            $recipient->update(['push_status' => 'skipped']);
+            $this->finishWithoutSending($recipient);
             return;
         }
 
-        // Récupérer les appareils actifs de l'utilisateur
+        $acceptedDeviceIds = $recipient->push_accepted_device_ids ?? [];
+
         $devices = DeviceToken::where('user_id', $recipient->user_id)
             ->where('is_active', true)
+            ->whereNotIn('id', $acceptedDeviceIds)
             ->get();
 
         if ($devices->isEmpty()) {
-            $recipient->update(['push_status' => 'skipped']);
+            $this->finishWithoutSending($recipient);
             return;
         }
 
-        $successCount = 0;
         $errors = [];
         $data = (object) [
             ...($notification->data ?? []),
@@ -115,7 +120,7 @@ class SendExpoPushNotification implements ShouldQueue
 
             if (!$response->successful()) {
                 throw new \RuntimeException(
-                    'Erreur Expo : ' . $response->body()
+                    'Erreur Expo : HTTP ' . $response->status()
                 );
             }
 
@@ -126,7 +131,9 @@ class SendExpoPushNotification implements ShouldQueue
                 $ticket = $tickets[$index] ?? null;
 
                 if (($ticket['status'] ?? null) === 'ok') {
-                    $successCount++;
+                    $acceptedDeviceIds[] = $device->id;
+                    $recipient->push_accepted_device_ids = $acceptedDeviceIds;
+                    $recipient->save();
 
                     $device->update([
                         'last_used_at' => now(),
@@ -151,7 +158,7 @@ class SendExpoPushNotification implements ShouldQueue
         }
 
         // Mettre à jour le statut global du destinataire.
-        if ($successCount > 0) {
+        if ($acceptedDeviceIds !== []) {
             $recipient->update([
                 'push_status' => 'sent',
                 'push_sent_at' => now(),
@@ -168,17 +175,31 @@ class SendExpoPushNotification implements ShouldQueue
         }
     }
 
+    private function finishWithoutSending(HubNotificationRecipient $recipient): void
+    {
+        $accepted = !empty($recipient->push_accepted_device_ids);
+
+        $recipient->update([
+            'push_status' => $accepted ? 'sent' : 'skipped',
+            'push_sent_at' => $accepted ? now() : null,
+        ]);
+    }
+
     /**
      * Appelé après l'épuisement des tentatives.
      */
     public function failed(?Throwable $exception): void
     {
-        HubNotificationRecipient::where('id', $this->recipientId)
-            ->update([
-                'push_status' => 'failed',
-                'push_error' => $exception?->getMessage()
-                    ?? 'Échec définitif de l’envoi Expo.',
+        $recipient = HubNotificationRecipient::find($this->recipientId);
+
+        if ($recipient?->push_status === 'queued') {
+            $accepted = !empty($recipient->push_accepted_device_ids);
+            $recipient->update([
+                'push_status' => $accepted ? 'sent' : 'failed',
+                'push_sent_at' => $accepted ? now() : null,
+                'push_error' => 'Échec définitif de l’envoi Expo pour au moins un appareil.',
             ]);
+        }
 
         Log::error('Échec définitif de notification Expo', [
             'recipient_id' => $this->recipientId,

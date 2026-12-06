@@ -46,7 +46,7 @@ class ScheduleService
                 */
 
                 if ($this->scheduleExists($data)) {
-                    throw new \Exception(
+                    throw new \DomainException(
                         "Un horaire identique existe déjà. Veuillez modifier celui qui existe."
                     );
                 }
@@ -184,14 +184,14 @@ class ScheduleService
      */
     public function getSchedulesFor(
         User $user,
-        string $type
+        string $type,
+        bool $loadReferences = true
     ): Collection {
-        $query = Schedule::with([
-            'faculty',
-            'promotion',
-            'academicYear',
-            'uploader',
-        ])
+        $relations = $loadReferences
+            ? ['faculty', 'promotion', 'academicYear', 'uploader']
+            : ['uploader'];
+
+        $query = Schedule::with($relations)
         ->where(
             'type',
             $type

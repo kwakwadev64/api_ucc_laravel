@@ -10,7 +10,7 @@ class ActualitesEndpointTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_news_endpoints_return_every_record_without_authentication(): void
+    public function test_public_news_endpoints_only_return_published_records(): void
     {
         for ($i = 1; $i <= 5; $i++) {
             Actualite::create([
@@ -26,13 +26,24 @@ class ActualitesEndpointTest extends TestCase
             ->getJson('/api/actualites')
             ->assertOk()
             ->assertHeader('Access-Control-Allow-Origin', 'http://localhost:5173')
-            ->assertJsonCount(5)
-            ->assertJsonFragment(['titre' => 'Actualite 5']);
+            ->assertJsonCount(4)
+            ->assertJsonMissing(['titre' => 'Actualite 5']);
 
         $this->withHeader('Origin', 'http://localhost:5173')
             ->getJson('/api/accueil-site')
             ->assertOk()
             ->assertHeader('Access-Control-Allow-Origin', 'http://localhost:5173')
-            ->assertJsonCount(5, 'actualites');
+            ->assertJsonCount(4, 'actualites')
+            ->assertJsonMissing(['titre' => 'Actualite 5']);
+
+        $draft = Actualite::where('titre', 'Actualite 5')->firstOrFail();
+        $published = Actualite::where('titre', 'Actualite 1')->firstOrFail();
+
+        $this->getJson("/api/actualites/{$draft->id}")->assertNotFound();
+        $this->getJson("/api/actualites/{$published->id}")->assertOk()
+            ->assertJsonPath('data.titre', 'Actualite 1');
+
+        $published->update(['is_published' => false]);
+        $this->getJson("/api/actualites/{$published->id}")->assertNotFound();
     }
 }

@@ -45,7 +45,8 @@ class CoursePolicy
 
         // Étudiant : uniquement sa promotion et son année.
         if ($user->role === 'student') {
-            return $user->promotion_id !== null
+            return $course->is_published
+                && $user->promotion_id !== null
                 && $user->academic_year_id !== null
                 && (int) $user->promotion_id === (int) $course->promotion_id
                 && (int) $user->academic_year_id === (int) $course->academic_year_id;

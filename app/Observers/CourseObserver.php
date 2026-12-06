@@ -4,16 +4,31 @@ namespace App\Observers;
 
 use App\Models\Course;
 use App\Services\NotificationService;
+use App\Services\PublicCatalogCache;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
 class CourseObserver
 {
+    public function deleted(Course $course): void
+    {
+        $this->invalidateCache($course);
+    }
+
+    private function invalidateCache(Course $course): void
+    {
+        $course->getConnection()->afterCommit(
+            fn () => app(PublicCatalogCache::class)->forget(PublicCatalogCache::ACADEMIC_COUNTS)
+        );
+    }
+
     /**
      * Après la création d'un cours.
      */
     public function created(Course $course): void
     {
+        $this->invalidateCache($course);
+
         if ($course->is_published) {
             $this->sendNotification($course);
         }

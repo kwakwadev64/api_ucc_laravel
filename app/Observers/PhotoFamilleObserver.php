@@ -4,6 +4,7 @@ namespace App\Observers;
 
 use App\Models\PhotoFamille;
 use App\Services\NotificationService;
+use App\Services\PublicCatalogCache;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -11,6 +12,8 @@ class PhotoFamilleObserver
 {
     public function created(PhotoFamille $photo): void
     {
+        $this->invalidateCache($photo, countChanged: true);
+
         if ($photo->is_active) {
             $this->sendNotification($photo);
         }
@@ -18,6 +21,8 @@ class PhotoFamilleObserver
 
     public function updated(PhotoFamille $photo): void
     {
+        $this->invalidateCache($photo);
+
         if (!$photo->is_active) {
             return;
         }
@@ -33,6 +38,22 @@ class PhotoFamilleObserver
         ])) {
             $this->sendNotification($photo);
         }
+    }
+
+    public function deleted(PhotoFamille $photo): void
+    {
+        $this->invalidateCache($photo, countChanged: true);
+    }
+
+    private function invalidateCache(PhotoFamille $photo, bool $countChanged = false): void
+    {
+        $photo->getConnection()->afterCommit(function () use ($countChanged) {
+            $cache = app(PublicCatalogCache::class);
+            $cache->forget(PublicCatalogCache::FAMILY_PHOTOS);
+            if ($countChanged) {
+                $cache->forget(PublicCatalogCache::ACADEMIC_COUNTS);
+            }
+        });
     }
 
     private function sendNotification(PhotoFamille $photo): void

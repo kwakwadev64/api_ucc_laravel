@@ -1,0 +1,43 @@
+version: 2
+updates:
+  # main is the default branch. The application and workflows live on master.
+  - package-ecosystem: composer
+    directory: "/"
+    target-branch: master
+    schedule:
+      interval: daily
+      time: "08:00"
+      timezone: Africa/Kinshasa
+    open-pull-requests-limit: 5
+    groups:
+      laravel-stack:
+        patterns:
+          - "laravel/*"
+          - "filament/*"
+          - "livewire/*"
+        update-types:
+          - minor
+          - patch
+      composer-minor-patch:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
+
+  - package-ecosystem: github-actions
+    directory: "/"
+    target-branch: master
+    schedule:
+      interval: weekly
+      day: monday
+      time: "08:00"
+      timezone: Africa/Kinshasa
+    open-pull-requests-limit: 5
+    groups:
+      actions-minor-patch:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
