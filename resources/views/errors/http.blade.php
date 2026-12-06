@@ -11,7 +11,7 @@
         500 => ['Un incident est survenu', 'Le service a rencontré un problème. Vous pouvez revenir à l’accueil ou réessayer dans quelques instants.', 'signal'],
         502 => ['Un service ne répond pas', 'La page est momentanément inaccessible. Réessayez dans quelques instants.', 'bridge'],
         503 => ['Le service est temporairement indisponible', 'Nous vous invitons à revenir dans quelques instants. Merci de votre patience.', 'maintenance'],
-        504 => ['La réponse prend trop de temps', 'Le service n’a pas répondu dans le délai prévu. Patientez un instant, puis réessayez.', 'delay'],
+        504 => ['La réponse prend trop de temps', 'Le service n’a pas répondu dans le délai prévu. Patientez un instant, puis réessayer.', 'delay'],
         default => ['Cette page est indisponible', 'Vous pouvez revenir à l’accueil ou réessayer dans quelques instants.', 'document'],
     };
     $retry = request()->isMethod('GET')
@@ -31,16 +31,17 @@
     @endunless
     <style>
         :root {
-            --bg-dark: #090e1a;
-            --bg-mid: #101b33;
-            --surface: rgba(15, 23, 42, 0.88);
-            --border: rgba(56, 189, 248, 0.28);
-            --text-main: #f8fafc;
-            --text-muted: #94a3b8;
-            --primary: #38bdf8;
-            --primary-dark: #0284c7;
-            --gold: #f59e0b;
-            --danger: #ef4444;
+            --bg-page: #f6f5f2;
+            --surface: #ffffff;
+            --surface-soft: #f1f5f9;
+            --border: #e2e8f0;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --primary: #1d4ed8;
+            --primary-hover: #1e40af;
+            --accent: #d97706;
+            --accent-hover: #b45309;
+            --danger: #dc2626;
         }
 
         * {
@@ -55,36 +56,17 @@
             justify-content: space-between;
             font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
             color: var(--text-main);
-            background: radial-gradient(circle at 50% 10%, var(--bg-mid), var(--bg-dark) 75%);
-            overflow-x: hidden;
+            background-color: var(--bg-page);
         }
 
         .campus {
-            position: fixed;
-            inset: 0;
-            pointer-events: none;
-            z-index: 0;
-            background-image:
-                linear-gradient(to right, rgba(56, 189, 248, 0.06) 1px, transparent 1px),
-                linear-gradient(to bottom, rgba(56, 189, 248, 0.06) 1px, transparent 1px);
-            background-size: 40px 40px;
-            animation: gridScroll 16s linear infinite;
-        }
-
-        @keyframes gridScroll {
-            from { background-position: 0 0; }
-            to { background-position: -40px 40px; }
-        }
-
-        .site-header,
-        .stage,
-        .site-footer {
-            position: relative;
-            z-index: 1;
+            display: none;
         }
 
         .site-header {
-            padding: 1.25rem 2rem;
+            width: min(920px, 92vw);
+            margin: 0 auto;
+            padding: 1.5rem 0;
             display: flex;
             align-items: center;
             justify-content: space-between;
@@ -93,12 +75,12 @@
         .brand {
             display: inline-flex;
             align-items: center;
-            gap: 0.8rem;
+            gap: 0.75rem;
             text-decoration: none;
             color: var(--text-main);
             font-weight: 700;
             font-size: 0.92rem;
-            line-height: 1.25;
+            line-height: 1.3;
         }
 
         .hud-pill {
@@ -107,64 +89,56 @@
             gap: 0.45rem;
             padding: 0.4rem 0.85rem;
             border-radius: 999px;
-            font-size: 0.78rem;
-            font-weight: 700;
-            letter-spacing: 0.05em;
-            text-transform: uppercase;
-            color: var(--gold);
-            background: rgba(245, 158, 11, 0.12);
-            border: 1px solid rgba(245, 158, 11, 0.35);
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            background-color: var(--surface);
+            border: 1px solid var(--border);
         }
 
         .stage {
-            width: min(940px, 92vw);
-            margin: 1rem auto;
-            padding: 2.25rem;
-            border-radius: 20px;
-            background: var(--surface);
+            width: min(920px, 92vw);
+            margin: 0.5rem auto;
+            padding: 2.5rem;
+            border-radius: 18px;
+            background-color: var(--surface);
             border: 1px solid var(--border);
-            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
-            backdrop-filter: blur(12px);
+            box-shadow: 0 6px 24px rgba(15, 23, 42, 0.05);
             display: grid;
-            grid-template-columns: 1.25fr 0.75fr;
+            grid-template-columns: 1.3fr 0.7fr;
             gap: 2rem;
             align-items: center;
-            animation: enterStage 0.45s ease-out;
+            animation: fadeIn 0.35s ease-out;
         }
 
         .stage.is-playing {
             grid-template-columns: 1fr;
         }
 
-        @keyframes enterStage {
-            from { opacity: 0; transform: translateY(14px); }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
             to { opacity: 1; transform: translateY(0); }
         }
 
         .status {
-            margin: 0 0 0.65rem;
-            font-size: 2.5rem;
-            font-weight: 900;
+            margin: 0 0 0.5rem;
+            font-size: 2.25rem;
+            font-weight: 800;
             line-height: 1;
             color: var(--primary);
-            letter-spacing: 0.04em;
-            animation: pulseStatus 2.6s ease-in-out infinite;
-        }
-
-        @keyframes pulseStatus {
-            0%, 100% { transform: translateY(0); }
-            50% { transform: translateY(-3px); }
         }
 
         h1 {
             margin: 0 0 0.75rem;
-            font-size: clamp(1.55rem, 3vw, 2.1rem);
-            font-weight: 800;
+            font-size: clamp(1.45rem, 2.8vw, 1.95rem);
+            font-weight: 700;
+            color: var(--text-main);
         }
 
         .message {
             margin: 0 0 1.75rem;
-            color: #cbd5e1;
+            color: var(--text-muted);
+            font-size: 1rem;
             line-height: 1.6;
         }
 
@@ -177,46 +151,53 @@
         .button {
             display: inline-flex;
             align-items: center;
+            justify-content: center;
             gap: 0.5rem;
-            padding: 0.72rem 1.2rem;
+            padding: 0.68rem 1.2rem;
             border-radius: 10px;
-            border: none;
+            border: 1px solid transparent;
+            font-family: inherit;
             font-size: 0.92rem;
-            font-weight: 700;
+            font-weight: 600;
             text-decoration: none;
             cursor: pointer;
-            transition: transform 0.12s ease, box-shadow 0.12s ease;
+            transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.1s ease;
+        }
+
+        .button:hover {
+            transform: translateY(-1px);
         }
 
         .button:active {
-            transform: translateY(2px);
+            transform: translateY(1px);
         }
 
         .button-play {
-            background: var(--gold);
-            color: #111827;
-            box-shadow: 0 3px 0 #b45309;
+            background-color: var(--accent);
+            color: #ffffff;
         }
 
-        .button-play:active {
-            box-shadow: 0 1px 0 #b45309;
+        .button-play:hover {
+            background-color: var(--accent-hover);
         }
 
         .button-home {
-            background: var(--primary);
-            color: #082f49;
-            box-shadow: 0 3px 0 var(--primary-dark);
+            background-color: var(--primary);
+            color: #ffffff;
         }
 
-        .button-home:active {
-            box-shadow: 0 1px 0 var(--primary-dark);
+        .button-home:hover {
+            background-color: var(--primary-hover);
         }
 
         .button-secondary {
-            background: rgba(255, 255, 255, 0.08);
+            background-color: var(--surface-soft);
             color: var(--text-main);
-            border: 1px solid rgba(255, 255, 255, 0.16);
-            box-shadow: 0 3px 0 rgba(2, 6, 23, 0.8);
+            border-color: var(--border);
+        }
+
+        .button-secondary:hover {
+            background-color: #e2e8f0;
         }
 
         .icon-svg {
@@ -232,43 +213,46 @@
         }
 
         .game-badge-box {
-            width: 156px;
-            height: 156px;
-            border-radius: 22px;
-            background: rgba(56, 189, 248, 0.08);
-            border: 1px solid rgba(56, 189, 248, 0.3);
+            width: 152px;
+            height: 152px;
+            border-radius: 20px;
+            background-color: var(--surface-soft);
+            border: 1px solid var(--border);
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            gap: 0.65rem;
+            gap: 0.6rem;
             cursor: pointer;
-            animation: floatBox 3.2s ease-in-out infinite;
+            transition: background-color 0.18s ease, transform 0.18s ease;
+            animation: gentleBob 3.5s ease-in-out infinite;
+        }
+
+        .game-badge-box:hover {
+            background-color: #e2e8f0;
         }
 
         .game-badge-box svg {
-            width: 52px;
-            height: 52px;
+            width: 46px;
+            height: 46px;
             color: var(--primary);
         }
 
         .game-badge-box span {
-            font-size: 0.75rem;
-            font-weight: 800;
-            letter-spacing: 0.08em;
-            text-transform: uppercase;
-            color: var(--text-muted);
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--text-main);
         }
 
-        @keyframes floatBox {
+        @keyframes gentleBob {
             0%, 100% { transform: translateY(0); }
-            50% { transform: translateY(-9px); }
+            50% { transform: translateY(-6px); }
         }
 
         .game-wrapper {
             display: none;
             flex-direction: column;
-            gap: 0.85rem;
+            gap: 1rem;
             width: 100%;
         }
 
@@ -282,21 +266,22 @@
             align-items: center;
             justify-content: space-between;
             gap: 0.75rem;
-            padding: 0.7rem 1rem;
+            padding: 0.75rem 1rem;
             border-radius: 12px;
-            background: rgba(2, 6, 23, 0.65);
-            border: 1px solid rgba(56, 189, 248, 0.2);
+            background-color: var(--surface-soft);
+            border: 1px solid var(--border);
         }
 
         .stats {
             display: flex;
-            gap: 1.25rem;
-            font-weight: 800;
-            font-size: 0.92rem;
+            gap: 1.5rem;
+            font-weight: 700;
+            font-size: 0.94rem;
+            color: var(--text-main);
         }
 
         .stats .current {
-            color: var(--gold);
+            color: var(--accent);
         }
 
         .stats .best {
@@ -305,10 +290,10 @@
 
         .canvas-wrap {
             position: relative;
-            border-radius: 14px;
+            border-radius: 12px;
             overflow: hidden;
-            border: 1px solid rgba(56, 189, 248, 0.35);
-            background: #060a14;
+            border: 1px solid var(--border);
+            background-color: #f8fafc;
             touch-action: manipulation;
             user-select: none;
         }
@@ -316,14 +301,14 @@
         canvas#gameCanvas {
             display: block;
             width: 100%;
-            height: 260px;
+            height: 250px;
             cursor: pointer;
         }
 
         .overlay {
             position: absolute;
             inset: 0;
-            background: rgba(6, 10, 20, 0.82);
+            background-color: rgba(255, 255, 255, 0.92);
             display: flex;
             flex-direction: column;
             align-items: center;
@@ -339,25 +324,26 @@
 
         .overlay h2 {
             margin: 0;
-            font-size: 1.5rem;
-            color: var(--gold);
+            font-size: 1.4rem;
+            color: var(--text-main);
         }
 
         .overlay p {
             margin: 0;
-            color: #e2e8f0;
+            color: var(--text-muted);
+            font-weight: 600;
         }
 
         .hint {
             margin: 0;
-            font-size: 0.82rem;
+            font-size: 0.84rem;
             color: var(--text-muted);
             text-align: center;
         }
 
         .site-footer {
             text-align: center;
-            padding: 1.2rem;
+            padding: 1.5rem;
             color: var(--text-muted);
             font-size: 0.85rem;
         }
@@ -387,7 +373,7 @@
 
     <header class="site-header">
         <a class="brand" href="{{ url('/') }}">
-            <img src="{{ asset('images/iconefsi.png') }}" width="48" height="48" alt="Logo de FSI Hub" />
+            <img src="{{ asset('images/iconefsi.png') }}" width="46" height="46" alt="Logo de FSI Hub" />
             <span>Université Catholique<br>du Congo</span>
         </a>
         <div class="hud-pill">
@@ -412,14 +398,14 @@
                     <span>Jouer</span>
                 </button>
                 <a class="button button-home" href="{{ url('/') }}">
-                    <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                    <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                         <path d="M3 10.5L12 3l9 7.5V21h-6v-6H9v6H3z" />
                     </svg>
                     <span>Retour à l’accueil</span>
                 </a>
                 @if ($retry)
                     <a class="button button-secondary" href="{{ request()->url() }}">
-                        <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                        <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                             <path d="M21 12a9 9 0 1 1-2.64-6.36L21 8" />
                             <path d="M21 3v5h-5" />
                         </svg>
@@ -427,7 +413,7 @@
                     </a>
                 @else
                     <button class="button button-secondary" type="button" id="previous-page" hidden>
-                        <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                        <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                             <path d="M19 12H5M12 19l-7-7 7-7" />
                         </svg>
                         <span>Page précédente</span>
@@ -444,7 +430,7 @@
                     <circle cx="15.5" cy="11" r="1" fill="currentColor" />
                     <circle cx="17.5" cy="13" r="1" fill="currentColor" />
                 </svg>
-                <span>Mode jeu</span>
+                <span>Lancer le jeu</span>
             </div>
         </div>
 
@@ -456,13 +442,13 @@
                 </div>
                 <div class="actions">
                     <a class="button button-home" href="{{ url('/') }}">
-                        <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                        <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                             <path d="M3 10.5L12 3l9 7.5V21h-6v-6H9v6H3z" />
                         </svg>
                         <span>Accueil</span>
                     </a>
                     <button class="button button-secondary" type="button" id="btn-quit">
-                        <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                        <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                             <path d="M18 6L6 18M6 6l12 12" />
                         </svg>
                         <span>Quitter</span>
@@ -476,7 +462,7 @@
                     <h2>Partie terminée</h2>
                     <p id="final-score"></p>
                     <button class="button button-play" type="button" id="btn-restart">
-                        <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                        <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                             <path d="M21 12a9 9 0 1 1-2.64-6.36L21 8" />
                             <path d="M21 3v5h-5" />
                         </svg>
@@ -485,7 +471,7 @@
                 </div>
             </div>
 
-            <p class="hint">Espace, Flèche haut ou clic pour sauter. Collectez les points dorés et évitez les blocs rouges.</p>
+            <p class="hint">Espace, Flèche haut ou clic pour sauter. Attrapez les points dorés et évitez les blocs rouges.</p>
         </section>
     </main>
 
@@ -518,7 +504,7 @@
             let score = 0;
             let speed = 5.5;
             let tick = 0;
-            let groundY = 215;
+            let groundY = 210;
 
             const player = {
                 x: 64,
@@ -537,8 +523,8 @@
 
             function resize() {
                 canvas.width = canvas.parentElement.clientWidth;
-                canvas.height = 260;
-                groundY = canvas.height - 40;
+                canvas.height = 250;
+                groundY = canvas.height - 38;
                 if (player.y + player.h > groundY) {
                     player.y = groundY - player.h;
                 }
@@ -659,45 +645,50 @@
             function draw() {
                 ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-                ctx.strokeStyle = '#38bdf8';
+                // Sol
+                ctx.strokeStyle = '#cbd5e1';
                 ctx.lineWidth = 2;
                 ctx.beginPath();
                 ctx.moveTo(0, groundY);
                 ctx.lineTo(canvas.width, groundY);
                 ctx.stroke();
 
-                ctx.fillStyle = 'rgba(56, 189, 248, 0.22)';
+                ctx.fillStyle = '#e2e8f0';
                 const shift = (tick * speed) % 36;
                 for (let x = -shift; x < canvas.width; x += 36) {
-                    ctx.fillRect(x, groundY + 10, 16, 3);
+                    ctx.fillRect(x, groundY + 10, 14, 3);
                 }
 
-                ctx.fillStyle = '#38bdf8';
+                // Joueur
+                ctx.fillStyle = '#1d4ed8';
                 ctx.beginPath();
                 ctx.roundRect(player.x, player.y, player.w, player.h, 7);
                 ctx.fill();
 
-                ctx.fillStyle = '#090e1a';
-                ctx.fillRect(player.x + 17, player.y + 8, 10, 7);
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(player.x + 18, player.y + 8, 8, 6);
 
+                // Dangers
                 hazards.forEach(h => {
-                    ctx.fillStyle = '#ef4444';
+                    ctx.fillStyle = '#dc2626';
                     ctx.beginPath();
                     ctx.roundRect(h.x, h.y, h.w, h.h, 5);
                     ctx.fill();
                 });
 
+                // Points
                 pickups.forEach(p => {
-                    ctx.fillStyle = '#f59e0b';
+                    ctx.fillStyle = '#d97706';
                     ctx.beginPath();
                     ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
                     ctx.fill();
                 });
 
+                // Bonus
                 popups.forEach(item => {
                     ctx.save();
                     ctx.globalAlpha = item.alpha;
-                    ctx.fillStyle = '#fbbf24';
+                    ctx.fillStyle = '#b45309';
                     ctx.font = 'bold 14px system-ui, sans-serif';
                     ctx.fillText(item.text, item.x, item.y);
                     ctx.restore();
