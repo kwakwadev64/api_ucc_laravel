@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\User;
 use App\Models\HubNotification;
+use App\Models\HubNotificationRecipient;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Throwable;
@@ -61,6 +62,8 @@ class NotificationService
                 DB::table('hub_notification_recipients')
                     ->insert($recipients);
             });
+
+            app(AuditTrail::class)->batch('notification.create_recipients', new HubNotificationRecipient, $users->count(), $notification);
 
             if (!$notification->scheduled_at?->isFuture()) {
                 DB::afterCommit(function () use ($notification) {

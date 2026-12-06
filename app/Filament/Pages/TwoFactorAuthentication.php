@@ -3,6 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Models\User;
+use App\Services\AuditTrail;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Support\Facades\Hash;
@@ -96,6 +97,9 @@ class TwoFactorAuthentication extends Page
     {
         abort_unless(static::canAccess(), 403);
 
+        $audit = app(AuditTrail::class);
+        $audit->authentication('auth.2fa', 'failed');
+
         $this->validate([
             'code' => ['required', 'digits:6'],
         ]);
@@ -151,6 +155,7 @@ class TwoFactorAuthentication extends Page
         });
 
         $this->markSessionVerified($user);
+        $audit->authentication('auth.2fa', 'success');
         session()->forget($pendingKey);
 
         // Afficher les codes une seule fois.
@@ -173,6 +178,9 @@ class TwoFactorAuthentication extends Page
     {
         abort_unless(static::canAccess(), 403);
 
+        $audit = app(AuditTrail::class);
+        $audit->authentication('auth.2fa', 'failed');
+
         $this->validate([
             'code' => ['required', 'digits:6'],
         ]);
@@ -193,6 +201,7 @@ class TwoFactorAuthentication extends Page
         }
 
         $this->markSessionVerified($user);
+        $audit->authentication('auth.2fa', 'success');
 
         $this->redirect(
             route('filament.admin.pages.dashboard')
@@ -205,6 +214,9 @@ class TwoFactorAuthentication extends Page
     public function verifyRecoveryCode(): void
     {
         abort_unless(static::canAccess(), 403);
+
+        $audit = app(AuditTrail::class);
+        $audit->authentication('auth.2fa', 'failed');
 
         $this->validate([
             'recoveryCode' => ['required', 'string', 'min:8', 'max:20'],
@@ -242,6 +254,7 @@ class TwoFactorAuthentication extends Page
 
         if ($accepted) {
             $this->markSessionVerified($user);
+            $audit->authentication('auth.2fa', 'success');
             $this->redirect(route('filament.admin.pages.dashboard'));
 
             return;

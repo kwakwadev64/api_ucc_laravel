@@ -286,7 +286,7 @@ class ScheduleService
     ): void {
         DB::transaction(function () use ($schedule) {
 
-            Schedule::where(
+            $deactivated = Schedule::where(
                 'faculty_id',
                 $schedule->faculty_id
             )
@@ -334,6 +334,8 @@ class ScheduleService
             ->update([
                 'is_active' => false,
             ]);
+
+            app(AuditTrail::class)->batch('schedule.deactivate_previous', new Schedule, $deactivated, $schedule);
 
             /*
             |--------------------------------------------------------------------------

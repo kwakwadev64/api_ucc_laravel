@@ -2,6 +2,7 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Pages\Auth\Login;
 use App\Http\Controllers\Filament\PrivateDocumentController;
 use App\Http\Middleware\EnsureFilamentTwoFactor;
 use Filament\Http\Middleware\Authenticate;
@@ -31,7 +32,7 @@ class AdminPanelProvider extends PanelProvider
             ->loginRouteSlug('11-13a6ea_f62c-fc32_4315-5a38_322c-d793')
             ->brandName('FSI Hub')
             ->favicon(asset('favicon.png'))
-            ->login()
+            ->login(Login::class)
             ->renderHook(
                 PanelsRenderHook::TOPBAR_END,
                 fn () => view('filament.components.logout-confirmation'),

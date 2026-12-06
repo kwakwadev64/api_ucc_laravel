@@ -27,9 +27,10 @@ class EnqueueHubNotifications
         }
 
         $now = now();
-        (clone $pending)
+        $skipped = (clone $pending)
             ->whereHas('notification', fn (Builder $query) => $query->where('expires_at', '<=', $now))
             ->update(['push_status' => 'skipped']);
+        app(AuditTrail::class)->batch('notification.skip_expired', new HubNotificationRecipient, $skipped);
 
         $due = $pending->whereHas('notification', fn (Builder $query) => $query->visibleAt($now));
 
@@ -50,6 +51,8 @@ class EnqueueHubNotifications
                 if (!$queue->bulk($jobs, '', 'default')) {
                     throw new LogicException('L’écriture des jobs de notification a échoué.');
                 }
+
+                app(AuditTrail::class)->batch('notification.queue_recipients', new HubNotificationRecipient, $ids->count());
 
                 return $ids->count();
             }, 3);

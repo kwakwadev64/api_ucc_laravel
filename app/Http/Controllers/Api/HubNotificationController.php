@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\HubNotificationRecipient;
+use App\Services\AuditTrail;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -28,8 +30,9 @@ class HubNotificationController extends Controller
     public function markAsRead(Request $request, string $recipientId): JsonResponse
     {
         $recipient = $this->visibleRecipients($request)->whereKey($recipientId);
-        $recipient->firstOrFail(['id']);
-        $recipient->whereNull('read_at')->update(['read_at' => now()]);
+        $record = $recipient->firstOrFail(['id']);
+        $updated = $recipient->whereNull('read_at')->update(['read_at' => now()]);
+        app(AuditTrail::class)->batch('notification.mark_read', $record, $updated);
 
         return $this->response([
             'success' => true,
@@ -40,6 +43,7 @@ class HubNotificationController extends Controller
     public function markAllAsRead(Request $request): JsonResponse
     {
         $updated = $this->visibleRecipients($request)->whereNull('read_at')->update(['read_at' => now()]);
+        app(AuditTrail::class)->batch('notification.mark_all_read', new HubNotificationRecipient, $updated);
 
         return $this->response([
             'success' => true,

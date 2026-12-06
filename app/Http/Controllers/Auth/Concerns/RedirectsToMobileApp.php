@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Auth\Concerns;
 
+use App\Services\AuditTrail;
+
 trait RedirectsToMobileApp
 {
     /** URL du deep link, définie par chaque contrôleur. */
@@ -15,6 +17,7 @@ trait RedirectsToMobileApp
     protected function backToApp(array $params, ?string $androidPackage = null)
     {
         $isError = isset($params['error']);
+        app(AuditTrail::class)->authentication('auth.oauth', $isError ? 'failed' : 'incomplete');
 
         $url = $this->mobileRedirectUrl() . '?' . http_build_query($params);
 
