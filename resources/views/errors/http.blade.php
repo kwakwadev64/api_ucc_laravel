@@ -23,7 +23,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex">
-    <title>{{ $status }} · {{ $title }}</title>
+    <title>{{ $status }} · {{ $title }} | FSI Hub</title>
     <link rel="icon" href="{{ asset('images/iconefsi.png') }}" type="image/png">
     <link rel="stylesheet" href="{{ asset('css/errors/ucc.css') }}">
     @unless ($retry)
@@ -57,9 +57,7 @@
             font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
             color: var(--text-main);
             background-color: var(--bg-page);
-            background-image:
-                linear-gradient(180deg, rgb(241 245 249 / 80%), rgb(241 245 249 / 38%) 49%, rgb(241 245 249 / 90%)),
-                url("{{ asset('images/errors/campus.webp') }}");
+            background-image: url("{{ asset('images/errors/campus.webp') }}");
             background-position: center;
             background-size: cover;
             background-repeat: no-repeat;
@@ -118,7 +116,9 @@
         }
 
         .stage.is-playing {
-            grid-template-columns: 1fr;
+            width: min(1240px, 96vw);
+            padding: clamp(0.75rem, 3vw, 2rem);
+            grid-template-columns: minmax(0, 1fr);
         }
 
         @keyframes fadeIn {
@@ -307,7 +307,7 @@
         canvas#gameCanvas {
             display: block;
             width: 100%;
-            height: 250px;
+            height: clamp(280px, 55vh, 520px);
             cursor: pointer;
         }
 
@@ -380,7 +380,7 @@
     <header class="site-header">
         <a class="brand" href="{{ url('/') }}">
             <img src="{{ asset('images/iconefsi.png') }}" width="46" height="46" alt="Logo de FSI Hub" />
-            <span>Université Catholique<br>du Congo</span>
+            <span>FSI Hub</span>
         </a>
         <div class="hud-pill">
             <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -510,7 +510,7 @@
             let score = 0;
             let speed = 5.5;
             let tick = 0;
-            let groundY = 210;
+            let groundY = 0;
 
             const player = {
                 x: 64,
@@ -528,12 +528,15 @@
             let popups = [];
 
             function resize() {
-                canvas.width = canvas.parentElement.clientWidth;
-                canvas.height = 250;
+                const previousGroundY = groundY;
+                canvas.width = canvas.clientWidth;
+                canvas.height = canvas.clientHeight;
                 groundY = canvas.height - 38;
-                if (player.y + player.h > groundY) {
-                    player.y = groundY - player.h;
-                }
+                const shiftY = groundY - previousGroundY;
+                player.y += shiftY;
+                hazards.forEach(hazard => { hazard.y += shiftY; });
+                pickups.forEach(pickup => { pickup.y += shiftY; });
+                popups.forEach(popup => { popup.y += shiftY; });
             }
 
             function reset() {
@@ -768,7 +771,10 @@
             });
 
             window.addEventListener('resize', () => {
-                if (gameWrapper.classList.contains('active')) resize();
+                if (gameWrapper.classList.contains('active')) {
+                    resize();
+                    draw();
+                }
             });
         })();
     </script>
