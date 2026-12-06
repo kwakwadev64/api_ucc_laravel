@@ -57,6 +57,12 @@
             font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
             color: var(--text-main);
             background-color: var(--bg-page);
+            background-image:
+                linear-gradient(180deg, rgb(241 245 249 / 80%), rgb(241 245 249 / 38%) 49%, rgb(241 245 249 / 90%)),
+                url("{{ asset('images/errors/campus.webp') }}");
+            background-position: center;
+            background-size: cover;
+            background-repeat: no-repeat;
         }
 
         .campus {
